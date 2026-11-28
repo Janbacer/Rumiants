@@ -70,6 +70,8 @@ export interface Perfil {
    * Positiu: li agrada que l'indicador pugi. Negatiu: li molesta.
    */
   sensibilitat: Indicadors;
+  /** Canvis de sensibilitat de nit (p. ex. el soroll molesta més quan dorms). */
+  sensibilitatNit?: Partial<Indicadors>;
 }
 
 /** Un lloc concret dins d'un barri (una plaça, un parc...). Serveix per situar la xinxeta i la càmera. */

@@ -216,3 +216,23 @@ describe("barris", () => {
     }
   });
 });
+
+describe("diagnosi de barri", () => {
+  it("de nit a Universitat hi ha conflicte: els joves bé, la gent gran malament pel soroll", async () => {
+    const { diagnosiZona } = await import("../src");
+    const d = diagnosiZona(estatInicial(), "universitat", "nit");
+    const rosa = d.perfils.find((p) => p.perfilId === "gent_gran")!;
+    const pau = d.perfils.find((p) => p.perfilId === "joves")!;
+    expect(pau.satisfaccio).toBeGreaterThan(rosa.satisfaccio + 25);
+    expect(rosa.preocupacions[0]).toBe("soroll");
+    expect(d.conflicte).toBeGreaterThan(30);
+  });
+
+  it("un barri residencial tranquil de nit no castiga la gent gran per falta de vida al carrer", async () => {
+    const { diagnosiZona } = await import("../src");
+    const d = diagnosiZona(estatInicial(), "pardinyes", "nit");
+    const rosa = d.perfils.find((p) => p.perfilId === "gent_gran")!;
+    expect(rosa.satisfaccio).toBeGreaterThan(60);
+    expect(rosa.preocupacions).not.toContain("activitat");
+  });
+});

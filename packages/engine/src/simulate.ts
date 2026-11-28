@@ -59,14 +59,24 @@ export function satisfaccio(
   perfilId: ProfileId,
   indicadors: Indicadors,
   modificador = 0,
+  franja: Franja = "dia",
 ): number {
-  return corba(puntuacioCrua(perfilId, indicadors, modificador));
+  return corba(puntuacioCrua(perfilId, indicadors, modificador, franja));
+}
+
+/**
+ * El que importa a cada perfil pot canviar de nit: a les 2 de la matinada
+ * la Rosa vol dormir, no vida al carrer. `sensibilitatNit` sobreescriu els valors de dia.
+ */
+export function sensibilitat(perfilId: ProfileId, franja: Franja): Indicadors {
+  const p = PERFILS_DATA[perfilId];
+  return franja === "nit" ? { ...p.sensibilitat, ...p.sensibilitatNit } : p.sensibilitat;
 }
 
 const corba = (x: number) => 50 + 50 * Math.tanh((GUANY * x) / 50);
 
-function puntuacioCrua(perfilId: ProfileId, ind: Indicadors, modificador: number): number {
-  const s = PERFILS_DATA[perfilId].sensibilitat;
+function puntuacioCrua(perfilId: ProfileId, ind: Indicadors, modificador: number, franja: Franja): number {
+  const s = sensibilitat(perfilId, franja);
   let num = 0;
   let den = 0;
   for (const i of INDICADORS) {
@@ -81,6 +91,7 @@ export function satisfaccioZona(estat: EstatCiutat, perfilId: ProfileId, zonaId:
     perfilId,
     estat.zones[zonaId].indicadors[franja],
     estat.modificadors[zonaId][franja][perfilId] ?? 0,
+    franja,
   );
 }
 
@@ -194,8 +205,9 @@ export function simula(
       p,
       estat.zones[zonaId].indicadors[franja],
       estat.modificadors[zonaId][franja][p] ?? 0,
+      franja,
     );
-    const fonts = contribucionsCrues(p, deltaReal, deltaMods[p] ?? 0);
+    const fonts = contribucionsCrues(p, deltaReal, deltaMods[p] ?? 0, franja);
     const xPercebut = fonts.reduce((acc, c) => acc + (c.punts < 0 ? c.punts * AVERSIO_PERDUA : c.punts), 0);
     const abans = corba(xAbans);
     const despres = corba(xAbans + xPercebut);
@@ -234,8 +246,8 @@ export function simula(
 }
 
 /** Aportació de cada font (indicador o efecte directe) a la puntuació crua, abans de l'aversió a la pèrdua. */
-function contribucionsCrues(p: ProfileId, deltaInd: Indicadors, deltaMod: number): Contribucio[] {
-  const s = PERFILS_DATA[p].sensibilitat;
+function contribucionsCrues(p: ProfileId, deltaInd: Indicadors, deltaMod: number, franja: Franja): Contribucio[] {
+  const s = sensibilitat(p, franja);
   const den = INDICADORS.reduce((acc, i) => acc + Math.abs(s[i]), 0);
   const crues: Contribucio[] = INDICADORS.map((i) => ({ font: i, punts: (s[i] * deltaInd[i]) / den }));
   if (deltaMod) crues.push({ font: "directe", punts: deltaMod });
@@ -332,4 +344,51 @@ export function avaluaPresentacio(estat: EstatCiutat, informe: InformeSimulacio)
     .sort((a, b) => presencia[b.perfilId] - presencia[a.perfilId])
     .map((i) => i.perfilId);
   return { presentable: consensOk && costOk && informe.proposta.accions.length > 0, consensOk, costOk, faltaConvencer };
+}
+
+export interface DiagnosiPerfil {
+  perfilId: ProfileId;
+  satisfaccio: number;
+  /** Quanta gent d'aquest perfil fa servir el barri en aquesta franja (0–1). */
+  presencia: number;
+  /** Indicadors que més li resten satisfacció, del pitjor al menys dolent. */
+  preocupacions: IndicatorId[];
+}
+
+export interface DiagnosiZona {
+  zonaId: ZoneId;
+  franja: Franja;
+  /** Mitjana ponderada per la presència de cada perfil. */
+  satisfaccio: number;
+  /** Distància entre el perfil més satisfet i el menys (només perfils presents). */
+  conflicte: number;
+  perfils: DiagnosiPerfil[];
+}
+
+/** Retrat d'un barri: com està cada col·lectiu i què li preocupa. No proposa solucions. */
+export function diagnosiZona(estat: EstatCiutat, zonaId: ZoneId, franja: Franja): DiagnosiZona {
+  const z = estat.zones[zonaId];
+  const ind = z.indicadors[franja];
+  const perfils = PERFILS.map((p): DiagnosiPerfil => {
+    const s = sensibilitat(p, franja);
+    const preocupacions = INDICADORS.map((i) => ({ i, v: s[i] * (ind[i] - 50) }))
+      .filter((x) => x.v < -2)
+      .sort((a, b) => a.v - b.v)
+      .map((x) => x.i);
+    return {
+      perfilId: p,
+      satisfaccio: round1(satisfaccioZona(estat, p, zonaId, franja)),
+      presencia: z.presencia[franja][p],
+      preocupacions,
+    };
+  }).sort((a, b) => a.satisfaccio - b.satisfaccio);
+  const pes = perfils.reduce((a, p) => a + p.presencia, 0);
+  const presents = perfils.filter((p) => p.presencia >= 0.3).map((p) => p.satisfaccio);
+  return {
+    zonaId,
+    franja,
+    satisfaccio: round1(perfils.reduce((a, p) => a + p.satisfaccio * p.presencia, 0) / (pes || 1)),
+    conflicte: presents.length ? round1(Math.max(...presents) - Math.min(...presents)) : 0,
+    perfils,
+  };
 }

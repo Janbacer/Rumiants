@@ -1,8 +1,7 @@
 import {
   LLEIDA_CENTRE,
-  PERFILS,
   ZONES,
-  satisfaccioZona,
+  diagnosiZona,
   type EstatCiutat,
   type Franja,
   type Lloc,
@@ -11,7 +10,10 @@ import {
 import mapboxgl from "mapbox-gl";
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
-import { colorSatisfaccio } from "../colors";
+import { colorConflicte, colorSatisfaccio } from "../colors";
+
+/** Què pinta el mapa: com estan els barris, o on hi ha més conflicte entre col·lectius. */
+export type VistaMapa = "satisfaccio" | "conflicte";
 
 /**
  * Mapa 3D de Lleida per barris.
@@ -20,8 +22,8 @@ import { colorSatisfaccio } from "../colors";
  * - Sense token: MapLibre + OpenFreeMap, gratuït, amb edificis extruïts.
  *
  * Cada barri es pinta amb la satisfacció mitjana calculada pel motor
- * (vermell → groc → verd). El gruix de la vora indica el conflicte entre
- * perfils. Una xinxeta marca el lloc concret de la proposta, si n'hi ha.
+ * (vermell → groc → verd) o amb el conflicte entre col·lectius, segons la vista.
+ * Una xinxeta marca el lloc concret de la proposta, si n'hi ha.
  */
 export const MAPBOX_TOKEN: string | undefined = import.meta.env.MAPBOX_TOKEN || undefined;
 const AMB_MAPBOX = Boolean(MAPBOX_TOKEN);
@@ -37,21 +39,18 @@ const ESTILS_LLIURES: Record<Franja, string> = {
 };
 const EDIFICIS_LLIURES: Record<Franja, string> = { dia: "#d9dde3", nit: "#1e293b" };
 
-function geojsonBarris(estat: EstatCiutat, franja: Franja, sel: ZoneId | null): GeoJSON.FeatureCollection {
+function geojsonBarris(estat: EstatCiutat, franja: Franja, sel: ZoneId | null, vista: VistaMapa): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features: ZONES.map((id) => {
       const z = estat.zones[id];
-      const sats = PERFILS.map((p) => satisfaccioZona(estat, p, id, franja));
-      const mitjana = sats.reduce((a, b) => a + b, 0) / sats.length;
-      const conflicte = Math.max(...sats) - Math.min(...sats);
+      const d = diagnosiZona(estat, id, franja);
       return {
         type: "Feature",
         id: ZONES.indexOf(id),
         properties: {
           id,
-          color: colorSatisfaccio(mitjana),
-          vora: 1 + Math.min(5, conflicte / 8),
+          color: vista === "satisfaccio" ? colorSatisfaccio(d.satisfaccio) : colorConflicte(d.conflicte),
           sel: id === sel ? 1 : 0,
         },
         geometry: { type: "Polygon", coordinates: [z.poligon] },
@@ -60,7 +59,7 @@ function geojsonBarris(estat: EstatCiutat, franja: Franja, sel: ZoneId | null): 
   };
 }
 
-function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja, sel: ZoneId | null) {
+function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja, sel: ZoneId | null, vista: VistaMapa) {
   // Amb Mapbox Standard, "slot: middle" posa els barris sota els edificis 3D i les etiquetes.
   const slot = AMB_MAPBOX ? { slot: "middle" } : {};
   if (!AMB_MAPBOX && !map.getLayer("edificis-3d")) {
@@ -83,7 +82,7 @@ function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja, sel: ZoneI
     );
   }
   if (map.getSource("barris")) return;
-  map.addSource("barris", { type: "geojson", data: geojsonBarris(estat, franja, sel) });
+  map.addSource("barris", { type: "geojson", data: geojsonBarris(estat, franja, sel, vista) });
   map.addLayer({
     id: "barris-fons",
     type: "fill",
@@ -91,7 +90,7 @@ function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja, sel: ZoneI
     ...slot,
     paint: {
       "fill-color": ["get", "color"],
-      "fill-opacity": ["case", ["==", ["get", "sel"], 1], 0.5, 0.32],
+      "fill-opacity": ["case", ["==", ["get", "sel"], 1], 0.62, 0.45],
     },
   } as maplibregl.FillLayerSpecification);
   map.addLayer({
@@ -101,7 +100,7 @@ function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja, sel: ZoneI
     ...slot,
     paint: {
       "line-color": ["case", ["==", ["get", "sel"], 1], "#ffffff", ["get", "color"]],
-      "line-width": ["case", ["==", ["get", "sel"], 1], 4, ["get", "vora"]],
+      "line-width": ["case", ["==", ["get", "sel"], 1], 4, 1.5],
       "line-opacity": 0.9,
     },
   } as maplibregl.LineLayerSpecification);
@@ -112,6 +111,7 @@ export function Mapa(props: {
   franja: Franja;
   zonaSel: ZoneId | null;
   lloc: Lloc | null;
+  vista: VistaMapa;
   onZona: (z: ZoneId) => void;
 }) {
   const contenidor = useRef<HTMLDivElement>(null);
@@ -148,7 +148,7 @@ export function Mapa(props: {
     const Lib = (AMB_MAPBOX ? mapboxgl : maplibregl) as unknown as typeof maplibregl;
     map.addControl(new Lib.NavigationControl({ visualizePitch: true }), "bottom-right");
     map.on("style.load", () =>
-      afegeixCapes(map, darrer.current.estat, darrer.current.franja, darrer.current.zonaSel),
+      afegeixCapes(map, darrer.current.estat, darrer.current.franja, darrer.current.zonaSel, darrer.current.vista),
     );
     map.on("click", "barris-fons", (e) => {
       const id = e.features?.[0]?.properties?.id as ZoneId | undefined;
@@ -185,8 +185,8 @@ export function Mapa(props: {
   // Repintar barris quan canvia l'estat, la franja o la selecció.
   useEffect(() => {
     const src = mapRef.current?.getSource("barris") as GeoJSONSource | undefined;
-    src?.setData(geojsonBarris(props.estat, props.franja, props.zonaSel));
-  }, [props.estat, props.franja, props.zonaSel]);
+    src?.setData(geojsonBarris(props.estat, props.franja, props.zonaSel, props.vista));
+  }, [props.estat, props.franja, props.zonaSel, props.vista]);
 
   // Xinxeta del lloc concret.
   useEffect(() => {

@@ -28,6 +28,8 @@ export const PERFILS_DATA: Record<ProfileId, Perfil> = {
       ],
     },
     sensibilitat: { soroll: -0.9, neteja: 0.5, seguretat: 0.7, activitat: 0.2, accessibilitat: 0.8, comerc: 0.15 },
+    // De nit vol dormir: el soroll pesa més i la vida al carrer gairebé no compta.
+    sensibilitatNit: { soroll: -1.0, activitat: 0.05, comerc: 0 },
   },
   joves: {
     id: "joves",
@@ -84,6 +86,8 @@ export const PERFILS_DATA: Record<ProfileId, Perfil> = {
       ],
     },
     sensibilitat: { soroll: -0.5, neteja: 0.8, seguretat: 0.7, activitat: 0.4, accessibilitat: 0.5, comerc: 0.2 },
+    // De nit els infants dormen.
+    sensibilitatNit: { soroll: -0.9, activitat: 0.1, comerc: 0 },
   },
   mobilitat_reduida: {
     id: "mobilitat_reduida",
@@ -98,5 +102,6 @@ export const PERFILS_DATA: Record<ProfileId, Perfil> = {
       ],
     },
     sensibilitat: { soroll: -0.2, neteja: 0.4, seguretat: 0.5, activitat: 0.3, accessibilitat: 1.0, comerc: 0.3 },
+    sensibilitatNit: { soroll: -0.4, comerc: 0.1 },
   },
 };

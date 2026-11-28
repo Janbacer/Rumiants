@@ -21,7 +21,9 @@ import { useMemo, useRef, useState } from "react";
 import { api, type Interpretacio, type Mediacio, type Reaccio } from "./api";
 import { signe } from "./colors";
 import { Informe } from "./components/Informe";
-import { MAPBOX_TOKEN, Mapa } from "./components/Mapa";
+import { MAPBOX_TOKEN, Mapa, type VistaMapa } from "./components/Mapa";
+import { PanellBarri } from "./components/PanellBarri";
+import { CONF_MAX, SAT_MAX, SAT_MIN, colorConflicte, colorSatisfaccio } from "./colors";
 
 /**
  * On és el lloc que esmenta la proposta. Primer els llocs coneguts; si no hi és,
@@ -60,6 +62,7 @@ export default function App() {
   const [estat, setEstat] = useState<EstatCiutat>(estatInicial);
   const [franja, setFranja] = useState<Franja>("nit");
   const [zonaSel, setZonaSel] = useState<ZoneId | null>(null);
+  const [vista, setVista] = useState<VistaMapa>("satisfaccio");
   const [mode, setMode] = useState<Mode>("apren");
 
   const [proposta, setProposta] = useState<Proposta | null>(null);
@@ -186,7 +189,38 @@ export default function App() {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <Mapa estat={estat} franja={franja} zonaSel={zonaSel} lloc={proposta?.lloc ?? null} onZona={setZonaSel} />
+      <Mapa
+        estat={estat}
+        franja={franja}
+        zonaSel={zonaSel}
+        lloc={proposta?.lloc ?? null}
+        vista={vista}
+        onZona={(z) => {
+          // Clicar un barri tanca la proposta oberta i n'obre el retrat.
+          if (proposta) tanca();
+          setZonaSel(z);
+        }}
+      />
+
+      {/* Llegenda */}
+      <div className="pointer-events-none absolute bottom-4 left-[372px] rounded-xl bg-slate-950/80 px-3 py-2 text-xs backdrop-blur">
+        <div className="mb-1 text-slate-300">
+          {vista === "satisfaccio" ? "Satisfacció mitjana del barri" : "Conflicte entre col·lectius"}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400">{vista === "satisfaccio" ? `≤${SAT_MIN}` : "0"}</span>
+          <div
+            className="h-2 w-40 rounded"
+            style={{
+              background:
+                vista === "satisfaccio"
+                  ? `linear-gradient(to right, ${colorSatisfaccio(SAT_MIN)}, ${colorSatisfaccio(50)}, ${colorSatisfaccio(SAT_MAX)})`
+                  : `linear-gradient(to right, ${colorConflicte(0)}, ${colorConflicte(CONF_MAX / 2)}, ${colorConflicte(CONF_MAX)})`,
+            }}
+          />
+          <span className="text-slate-400">{vista === "satisfaccio" ? `≥${SAT_MAX}` : `≥${CONF_MAX}`}</span>
+        </div>
+      </div>
 
       {/* Barra superior */}
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-4">
@@ -196,7 +230,24 @@ export default function App() {
             Lleida · torn {estat.torn} · pressupost gastat {Math.round(estat.pressupostGastat)} k€
           </div>
         </div>
-        <div className="pointer-events-auto flex gap-1 rounded-xl bg-slate-950/80 p-1 backdrop-blur">
+        <div className="pointer-events-auto flex gap-2">
+        <div className="flex gap-1 rounded-xl bg-slate-950/80 p-1 backdrop-blur">
+          {(
+            [
+              ["satisfaccio", "Com estan"],
+              ["conflicte", "On hi ha conflicte"],
+            ] as const
+          ).map(([v, etiqueta]) => (
+            <button
+              key={v}
+              onClick={() => setVista(v)}
+              className={`rounded-lg px-3 py-1 text-sm ${vista === v ? "bg-slate-100 text-slate-950" : "text-slate-300"}`}
+            >
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-1 rounded-xl bg-slate-950/80 p-1 backdrop-blur">
           {(["dia", "nit"] as const).map((f) => (
             <button
               key={f}
@@ -206,6 +257,7 @@ export default function App() {
               {f === "dia" ? "☀️ Dia" : "🌙 Nit"}
             </button>
           ))}
+        </div>
         </div>
       </header>
 
@@ -322,6 +374,22 @@ export default function App() {
       </aside>
 
       {/* Panell dret: resultat */}
+      {!informe && zonaSel && (
+        <aside className="absolute bottom-4 right-4 top-24 w-[400px] overflow-y-auto rounded-2xl bg-slate-950/85 p-4 backdrop-blur">
+          <PanellBarri
+            estat={estat}
+            zonaId={zonaSel}
+            franja={franja}
+            onTanca={() => setZonaSel(null)}
+            onSituacio={(s) => {
+              setMode("apren");
+              setFranja(s.franja);
+            }}
+            onProposa={() => setMode("proposa")}
+          />
+        </aside>
+      )}
+
       {informe && (
         <aside className="absolute bottom-4 right-4 top-24 flex w-[400px] flex-col overflow-hidden rounded-2xl bg-slate-950/85 backdrop-blur">
           <div className="flex-1 overflow-y-auto p-4">
