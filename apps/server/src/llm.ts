@@ -57,17 +57,39 @@ async function cridaGemini<S extends z.ZodType>(p: Peticio<S>): Promise<unknown>
   gemini ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   // Gemini accepta un subconjunt de JSON Schema: traiem la capçalera "$schema".
   const { $schema: _ignorat, ...esquema } = z.toJSONSchema(p.schema) as Record<string, unknown>;
-  const res = await gemini.models.generateContent({
-    model: p.model,
-    contents: p.user,
-    config: {
-      systemInstruction: p.system,
-      responseMimeType: "application/json",
-      responseJsonSchema: esquema,
-    },
-  });
-  const text = res.text;
-  if (!text) throw new ErrorIA(`Gemini no ha retornat text (${res.candidates?.[0]?.finishReason ?? "sense motiu"})`);
+  const client = gemini;
+  const crida = (model: string) =>
+    client.models.generateContent({
+      model,
+      contents: p.user,
+      config: {
+        systemInstruction: p.system,
+        responseMimeType: "application/json",
+        responseJsonSchema: esquema,
+      },
+    });
+
+  // Quan Gemini està saturat (503) o ens limita (429), ho reintentem amb espera
+  // creixent i, si cal, passem a un model de reserva (GEMINI_MODEL_RESERVA).
+  const saturat = (e: unknown) => [429, 500, 503].includes((e as { status?: number }).status ?? 0);
+  const reserva = process.env.GEMINI_MODEL_RESERVA;
+  const intents = [p.model, p.model, p.model, ...(reserva && reserva !== p.model ? [reserva] : [])];
+  let res: Awaited<ReturnType<typeof crida>> | undefined;
+  for (let i = 0; i < intents.length; i++) {
+    try {
+      res = await crida(intents[i]!);
+      break;
+    } catch (e) {
+      if (!saturat(e) || i === intents.length - 1) {
+        if (saturat(e)) throw new ErrorIA("Gemini està saturat ara mateix. Torna-ho a provar d'aquí a uns segons.");
+        throw e;
+      }
+      console.warn(`[gemini] ${intents[i]} saturat (${(e as { status?: number }).status}), reintent ${i + 1}…`);
+      await new Promise((r) => setTimeout(r, 800 * 2 ** i));
+    }
+  }
+  const text = res?.text;
+  if (!text) throw new ErrorIA(`Gemini no ha retornat text (${res?.candidates?.[0]?.finishReason ?? "sense motiu"})`);
   return JSON.parse(text);
 }
 
