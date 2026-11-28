@@ -1,9 +1,9 @@
 import { serve } from "@hono/node-server";
-import { ACCIONS, FRANGES, LLOCS, PERFILS, ZONES, type InformeSimulacio } from "@mangala/engine";
+import { ACCIONS, FRANGES, LLOCS, PERFILS, ZONES, type Alerta, type EstatCiutat, type InformeSimulacio } from "@mangala/engine";
 import { Hono } from "hono";
 import { z } from "zod/v4";
 import { ErrorIA, MODEL, MODEL_RAPID, PROVEIDOR, demanaJSON } from "./llm";
-import { SYSTEM_INTERPRETA, SYSTEM_MEDIA, SYSTEM_VEUS, descriuInforme } from "./prompts";
+import { SYSTEM_INTERPRETA, SYSTEM_MEDIA, SYSTEM_SITUACIO, SYSTEM_VEUS, descriuAlerta, descriuInforme } from "./prompts";
 import { VEUS, generaVeu } from "./veus";
 
 const accioIds = ACCIONS.map((a) => a.id) as [string, ...string[]];
@@ -55,6 +55,18 @@ const SchemaMediacio = z.object({
   ),
 });
 
+const SchemaSituacio = z.object({
+  titol: z.string(),
+  context: z.string(),
+  opcions: z.array(
+    z.object({
+      titol: z.string(),
+      perque: z.string(),
+      accions: z.array(z.object({ accioId: z.enum(accioIds), intensitat: z.number() })),
+    }),
+  ),
+});
+
 const app = new Hono();
 
 app.onError((err, c) => {
@@ -98,6 +110,19 @@ app.post("/api/interpreta", async (c) => {
     system: SYSTEM_INTERPRETA,
     user: `Proposta: """${body.text}"""${pista}`,
     rapid: true,
+  });
+  return c.json({ ...data, font });
+});
+
+/** Alerta del motor → situació escrita amb 3 opcions diferents (no "la millor"). */
+app.post("/api/situacio", async (c) => {
+  const body = (await c.req.json()) as { estat: EstatCiutat; alerta: Alerta };
+  const { data, font } = await demanaJSON({
+    nom: "situacio",
+    schema: SchemaSituacio,
+    system: SYSTEM_SITUACIO,
+    user: descriuAlerta(body.estat, body.alerta),
+    effort: "medium",
   });
   return c.json({ ...data, font });
 });

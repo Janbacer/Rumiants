@@ -236,3 +236,41 @@ describe("diagnosi de barri", () => {
     expect(rosa.preocupacions).not.toContain("activitat");
   });
 });
+
+describe("partida", () => {
+  it("detecta alertes a partir de les dades i és determinista", async () => {
+    const { detectaAlertes } = await import("../src");
+    const a = detectaAlertes(estatInicial());
+    expect(a.length).toBeGreaterThan(0);
+    expect(detectaAlertes(estatInicial())).toEqual(a);
+    expect(a.some((x) => x.id === "universitat:nit" && x.tipus === "conflicte")).toBe(true);
+    expect(a.some((x) => x.zonaId === "mariola")).toBe(true);
+  });
+
+  it("els casos preparats surten primer i desapareixen quan es resolen", async () => {
+    const { alertesPartida, SITUACIONS } = await import("../src");
+    const a = alertesPartida(estatInicial(), []);
+    expect(a.slice(0, SITUACIONS.length).every((x) => x.situacioId)).toBe(true);
+    const b = alertesPartida(estatInicial(), ["universitat:nit"]);
+    expect(b.some((x) => x.id === "universitat:nit")).toBe(false);
+  });
+
+  it("una bona decisió fa desaparèixer o baixar l'alerta del barri", async () => {
+    const { detectaAlertes } = await import("../src");
+    const abans = detectaAlertes(estatInicial()).find((x) => x.id === "cappont:nit")!;
+    const { estat } = simula(estatInicial(), SITUACIONS[1]!.opcions[2]!); // llum i mediadors als Camps Elisis
+    const despres = detectaAlertes(estat).find((x) => x.id === "cappont:nit");
+    expect(!despres || despres.gravetat < abans.gravetat).toBe(true);
+  });
+
+  it("el balanç diu a qui has ajudat i a qui has deixat enrere", async () => {
+    const { balancMandat } = await import("../src");
+    const { estat } = simula(estatInicial(), SITUACIONS[0]!.opcions[0]!); // tancar terrasses
+    const b = balancMandat(estatInicial(), estat);
+    // Tancar terrasses: la gent gran hi guanya; el comerç i els joves hi perden.
+    expect(b.perfils.find((p) => p.perfilId === b.mesOblidat)!.delta).toBeLessThan(0);
+    expect(["comerciants", "joves"]).toContain(b.mesOblidat);
+    expect(b.perfils.find((p) => p.perfilId === "gent_gran")!.delta).toBeGreaterThan(0);
+    expect(b.perfils).toHaveLength(6);
+  });
+});

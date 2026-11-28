@@ -1,4 +1,4 @@
-import type { Franja, InformeSimulacio, ProfileId, ZoneId } from "@mangala/engine";
+import type { Alerta, EstatCiutat, Franja, InformeSimulacio, ProfileId, ZoneId } from "@mangala/engine";
 
 export type Font = "ia" | "cache";
 
@@ -43,6 +43,13 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+export interface SituacioIA {
+  titol: string;
+  context: string;
+  opcions: { titol: string; perque: string; accions: { accioId: string; intensitat: number }[] }[];
+  font: Font;
+}
+
 const audios = new Map<string, Promise<string>>();
 
 /** Àudio MP3 d'una frase. Es memoritza per no gastar crèdits dues vegades. */
@@ -69,4 +76,5 @@ export const api = {
   interpreta: (text: string, zonaId?: ZoneId) => post<Interpretacio>("/api/interpreta", { text, zonaId }),
   veus: (informe: InformeSimulacio) => post<{ reaccions: Reaccio[]; font: Font }>("/api/veus", informe),
   media: (informe: InformeSimulacio) => post<Mediacio>("/api/media", informe),
+  situacio: (estat: EstatCiutat, alerta: Alerta) => post<SituacioIA>("/api/situacio", { estat, alerta }),
 };

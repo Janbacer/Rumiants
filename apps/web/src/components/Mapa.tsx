@@ -1,7 +1,9 @@
 import {
   LLEIDA_CENTRE,
   ZONES,
+  PERFILS_DATA,
   diagnosiZona,
+  type Alerta,
   type EstatCiutat,
   type Franja,
   type Lloc,
@@ -112,12 +114,15 @@ export function Mapa(props: {
   zonaSel: ZoneId | null;
   lloc: Lloc | null;
   vista: VistaMapa;
+  alertes: Alerta[];
   onZona: (z: ZoneId) => void;
+  onAlerta: (a: Alerta) => void;
 }) {
   const contenidor = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const etiquetes = useRef<Record<string, HTMLDivElement>>({});
   const xinxeta = useRef<maplibregl.Marker | null>(null);
+  const marquesAlertes = useRef<maplibregl.Marker[]>([]);
   const darrer = useRef(props);
   darrer.current = props;
 
@@ -200,6 +205,30 @@ export function Mapa(props: {
     const Lib = (AMB_MAPBOX ? mapboxgl : maplibregl) as unknown as typeof maplibregl;
     xinxeta.current = new Lib.Marker({ element: el, anchor: "bottom" }).setLngLat(props.lloc.coordenades).addTo(map);
   }, [props.lloc]);
+
+  // Alertes: on el motor detecta malestar o conflicte. Es mouen amb la ciutat.
+  useEffect(() => {
+    const map = mapRef.current;
+    for (const m of marquesAlertes.current) m.remove();
+    marquesAlertes.current = [];
+    if (!map) return;
+    const Lib = (AMB_MAPBOX ? mapboxgl : maplibregl) as unknown as typeof maplibregl;
+    for (const a of props.alertes) {
+      const el = document.createElement("button");
+      el.className = `alerta alerta-${a.tipus}`;
+      el.title = "Obre la situació";
+      el.innerHTML = `<span class="pols"></span>${a.franja === "nit" ? "🌙" : "☀️"} ${PERFILS_DATA[a.perfilId].persona.nom}`;
+      el.onclick = (e) => {
+        e.stopPropagation();
+        darrer.current.onAlerta(a);
+      };
+      const [lng, lat] = a.lloc?.coordenades ?? props.estat.zones[a.zonaId].coordenades;
+      // Una mica per sobre del nom del barri perquè no s'hi solapi.
+      const pos: [number, number] = a.lloc ? [lng, lat] : [lng, lat + 0.0015];
+      marquesAlertes.current.push(new Lib.Marker({ element: el, anchor: "bottom" }).setLngLat(pos).addTo(map));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.alertes]);
 
   // Volar al lloc (si n'hi ha) o al centre del barri.
   useEffect(() => {

@@ -1,5 +1,8 @@
 import {
   ACCIONS,
+  diagnosiZona,
+  type Alerta,
+  type EstatCiutat,
   INDICADOR_DEFS,
   LLOCS,
   PERFILS,
@@ -107,4 +110,37 @@ Cost: ${inf.cost} k€
 Consens: ${inf.consens}%
 Impacte per perfil:
 ${impactes}`;
+}
+
+export const SYSTEM_SITUACIO = `${BASE}
+
+La teva tasca: convertir una alerta del motor en una situació concreta perquè la Paeria decideixi.
+
+Regles:
+- "context": 2 o 3 frases que expliquin què passa, quan i a qui afecta, amb detalls versemblants de Lleida (carrers, places, horaris). Fes servir les xifres de la diagnosi només com a orientació; no les citis totes.
+- "opcions": exactament 3 actuacions diferents, fetes amb accions del catàleg (1 a 3 accions cadascuna, intensitat 0.5–1.5).
+- Les 3 opcions han de tenir conseqüències diferents: per exemple, una que prioritzi el col·lectiu afectat, una que busqui l'equilibri i una de barata o ràpida. Cap opció ha de ser "la bona".
+- "perque": una frase que digui a qui ajuda i a qui pot perjudicar cada opció, sense números.
+- No inventis dades oficials ni noms de persones reals.`;
+
+export function descriuAlerta(estat: EstatCiutat, a: Alerta): string {
+  const z = ZONES_DATA[a.zonaId];
+  const d = diagnosiZona(estat, a.zonaId, a.franja);
+  const perfils = d.perfils
+    .map((p) => {
+      const pf = PERFILS_DATA[p.perfilId];
+      const preo = p.preocupacions.map((i) => INDICADOR_DEFS[i]?.nom.toLowerCase()).join(", ") || "res greu";
+      return `- ${p.perfilId} (${pf.persona.nom}): satisfacció ${p.satisfaccio}, presència ${p.presencia}, li preocupa: ${preo}`;
+    })
+    .join("\n");
+  const ind = Object.entries(estat.zones[a.zonaId].indicadors[a.franja])
+    .map(([k, v]) => `${INDICADOR_DEFS[k]?.nom}: ${Math.round(v)}`)
+    .join(", ");
+  return `Alerta: ${a.tipus === "conflicte" ? "conflicte entre col·lectius" : "malestar d'un col·lectiu"}
+Barri: ${z.nom} (${z.descripcio})
+Franja: ${a.franja}
+${a.lloc ? `Lloc de referència: ${a.lloc.nom}\n` : ""}Col·lectiu més afectat: ${a.perfilId}
+Indicadors (0–100, soroll alt = dolent): ${ind}
+Com hi està cada col·lectiu:
+${perfils}`;
 }

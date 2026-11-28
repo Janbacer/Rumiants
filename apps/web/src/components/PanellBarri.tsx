@@ -1,12 +1,11 @@
 import {
   INDICADOR_DEFS,
   PERFILS_DATA,
-  SITUACIONS,
   ZONES_DATA,
   diagnosiZona,
+  type Alerta,
   type EstatCiutat,
   type Franja,
-  type Situacio,
   type ZoneId,
 } from "@mangala/engine";
 import { colorConflicte, colorSatisfaccio } from "../colors";
@@ -19,14 +18,15 @@ export function PanellBarri(props: {
   estat: EstatCiutat;
   zonaId: ZoneId;
   franja: Franja;
+  alertes: Alerta[];
   onTanca: () => void;
-  onSituacio: (s: Situacio) => void;
+  onAlerta: (a: Alerta) => void;
   onProposa: () => void;
 }) {
   const z = ZONES_DATA[props.zonaId];
   const d = diagnosiZona(props.estat, props.zonaId, props.franja);
   const altra = diagnosiZona(props.estat, props.zonaId, props.franja === "nit" ? "dia" : "nit");
-  const situacions = SITUACIONS.filter((s) => s.zonaId === props.zonaId);
+  const alertes = props.alertes.filter((a) => a.zonaId === props.zonaId);
   const ind = props.estat.zones[props.zonaId].indicadors[props.franja];
 
   return (
@@ -117,16 +117,17 @@ export function PanellBarri(props: {
         </div>
       </div>
 
-      {situacions.length > 0 && (
+      {alertes.length > 0 && (
         <div className="space-y-1">
-          <div className="text-xs uppercase tracking-wider text-slate-400">Casos en aquest barri</div>
-          {situacions.map((s) => (
+          <div className="text-xs uppercase tracking-wider text-slate-400">Alertes en aquest barri</div>
+          {alertes.map((a) => (
             <button
-              key={s.id}
-              onClick={() => props.onSituacio(s)}
+              key={a.id}
+              onClick={() => props.onAlerta(a)}
               className="w-full rounded-lg bg-slate-800 px-3 py-2 text-left text-sm hover:bg-slate-700"
             >
-              {s.titol}
+              {a.franja === "nit" ? "🌙" : "☀️"} {PERFILS_DATA[a.perfilId].persona.nom} a {Math.round(a.satisfaccio)}
+              {a.tipus === "conflicte" ? " · conflicte" : ""}
             </button>
           ))}
         </div>

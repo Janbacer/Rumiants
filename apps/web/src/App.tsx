@@ -1,15 +1,20 @@
 import {
   CONSENS_MINIM_PRESENTAR,
   COST_MAXIM_PROPOSTA,
+  INDICADOR_DEFS,
   LLOCS,
   PERFILS_DATA,
-  SITUACIONS,
+  PRESSUPOST_MANDAT,
+  TORNS_MANDAT,
   ZONES_DATA,
+  alertesPartida,
   aplicaCanvis,
   avaluaPresentacio,
   avancaTorn,
+  balancMandat,
   estatInicial,
   simula,
+  type Alerta,
   type EstatCiutat,
   type Franja,
   type InformeSimulacio,
@@ -18,7 +23,9 @@ import {
   type ZoneId,
 } from "@mangala/engine";
 import { useMemo, useRef, useState } from "react";
-import { api, type Interpretacio, type Mediacio, type Reaccio } from "./api";
+import { api, type Interpretacio, type Mediacio, type Reaccio, type SituacioIA } from "./api";
+import { Balanc } from "./components/Balanc";
+import { PanellSituacio } from "./components/PanellSituacio";
 import { signe } from "./colors";
 import { Informe } from "./components/Informe";
 import { MAPBOX_TOKEN, Mapa, type VistaMapa } from "./components/Mapa";
@@ -59,7 +66,15 @@ interface Presentada {
 }
 
 export default function App() {
-  const [estat, setEstat] = useState<EstatCiutat>(estatInicial);
+  const [inicial, setInicial] = useState<EstatCiutat>(estatInicial);
+  const [estat, setEstat] = useState<EstatCiutat>(inicial);
+  /** Alertes ja tractades (barri:franja). */
+  const [resoltes, setResoltes] = useState<string[]>([]);
+  const [alertaSel, setAlertaSel] = useState<Alerta | null>(null);
+  const [situacioIA, setSituacioIA] = useState<SituacioIA | null>(null);
+  /** Proposta ciutadana que la Paeria està revisant (índex a `presentades`). */
+  const [revisant, setRevisant] = useState<number | null>(null);
+  const [acabat, setAcabat] = useState(false);
   const [franja, setFranja] = useState<Franja>("nit");
   const [zonaSel, setZonaSel] = useState<ZoneId | null>(null);
   const [vista, setVista] = useState<VistaMapa>("satisfaccio");
@@ -72,7 +87,7 @@ export default function App() {
   const [interpretacio, setInterpretacio] = useState<Interpretacio | null>(null);
   const [veus, setVeus] = useState<Reaccio[] | null>(null);
   const [mediacio, setMediacio] = useState<Mediacio | null>(null);
-  const [carregant, setCarregant] = useState<null | "interpreta" | "veus" | "media">(null);
+  const [carregant, setCarregant] = useState<null | "interpreta" | "veus" | "media" | "situacio">(null);
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
   const peticio = useRef(0);
@@ -80,6 +95,8 @@ export default function App() {
   // El motor és instantani: la simulació es recalcula sempre que canvia la proposta.
   const resultat = useMemo(() => (proposta ? simula(estat, proposta) : null), [estat, proposta]);
   const informe = resultat?.informe ?? null;
+  const alertes = useMemo(() => alertesPartida(estat, resoltes), [estat, resoltes]);
+  const pressupostRestant = PRESSUPOST_MANDAT - estat.pressupostGastat;
   const presentabilitat = useMemo(
     () => (informe && origen === "ciutada" ? avaluaPresentacio(estat, informe) : null),
     [estat, informe, origen],
@@ -156,16 +173,61 @@ export default function App() {
     setInterpretacio(null);
   }
 
-  /** Mode Aprèn: el jugador és la Paeria i la decisió s'aplica a la ciutat. */
+  /** Obre una alerta: la converteix en situació (preparada o escrita per la IA). */
+  async function obreAlerta(a: Alerta) {
+    tanca();
+    setRevisant(null);
+    setMode("apren");
+    setAlertaSel(a);
+    setZonaSel(a.zonaId);
+    setFranja(a.franja);
+    setSituacioIA(null);
+    setError(null);
+    if (a.situacioId) return;
+    const id = ++peticio.current;
+    setCarregant("situacio");
+    try {
+      const r = await api.situacio(estat, a);
+      if (id === peticio.current) setSituacioIA(r);
+    } catch (e) {
+      if (id === peticio.current) setError(`Situació: ${(e as Error).message}`);
+    } finally {
+      if (id === peticio.current) setCarregant(null);
+    }
+  }
+
+  /** Mode Paeria: la decisió s'aplica a la ciutat i consumeix pressupost i un torn. */
   function decideix() {
-    if (!resultat) return;
+    if (!resultat || !informe) return;
+    if (informe.cost > pressupostRestant) {
+      setError(`No hi ha prou pressupost: costa ${informe.cost} k€ i en queden ${Math.round(pressupostRestant)}.`);
+      return;
+    }
     const { estat: seguent, aplicats } = avancaTorn(resultat.estat);
+    const clau = alertaSel?.id ?? `${informe.proposta.zonaId}:${informe.proposta.franja}`;
+    setResoltes((r) => [...r, clau]);
+    if (revisant !== null) setPresentades((ps) => ps.filter((_, i) => i !== revisant));
+    setRevisant(null);
+    setAlertaSel(null);
     setEstat(seguent);
     setAvis(
       aplicats.length
         ? `Decisió aplicada. Efecte retardat: ${aplicats.map((a) => ZONES_DATA[a.zonaId].nom).join(", ")} rep part de l'activitat desplaçada.`
         : "Decisió aplicada a la ciutat.",
     );
+    tanca();
+    if (seguent.torn >= TORNS_MANDAT || seguent.pressupostGastat >= PRESSUPOST_MANDAT) setAcabat(true);
+  }
+
+  function reinicia() {
+    const e = estatInicial();
+    setInicial(e);
+    setEstat(e);
+    setResoltes([]);
+    setPresentades([]);
+    setAlertaSel(null);
+    setZonaSel(null);
+    setAcabat(false);
     tanca();
   }
 
@@ -193,11 +255,14 @@ export default function App() {
         estat={estat}
         franja={franja}
         zonaSel={zonaSel}
-        lloc={proposta?.lloc ?? null}
+        lloc={proposta?.lloc ?? alertaSel?.lloc ?? null}
         vista={vista}
+        alertes={alertes}
+        onAlerta={(a) => void obreAlerta(a)}
         onZona={(z) => {
-          // Clicar un barri tanca la proposta oberta i n'obre el retrat.
+          // Clicar un barri tanca el que hi hagi obert i n'obre el retrat.
           if (proposta) tanca();
+          setAlertaSel(null);
           setZonaSel(z);
         }}
       />
@@ -227,7 +292,8 @@ export default function App() {
         <div className="pointer-events-auto rounded-xl bg-slate-950/80 px-4 py-2 backdrop-blur">
           <div className="text-lg font-black tracking-tight">Convivència en joc</div>
           <div className="text-xs text-slate-400">
-            Lleida · torn {estat.torn} · pressupost gastat {Math.round(estat.pressupostGastat)} k€
+            Lleida · decisió {Math.min(estat.torn + 1, TORNS_MANDAT)} de {TORNS_MANDAT} · queden{" "}
+            {Math.round(pressupostRestant)} k€
           </div>
         </div>
         <div className="pointer-events-auto flex gap-2">
@@ -282,31 +348,76 @@ export default function App() {
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {mode === "apren" ? (
             <>
-            <p className="text-sm text-slate-300">
-              <b>Ets la Paeria.</b> Tens un conflicte sobre la taula i has de decidir. Cap opció deixa tothom content.
-            </p>
-            {SITUACIONS.map((s) => (
-              <div key={s.id} className="rounded-xl border border-slate-800 p-3">
-                <div className="text-xs text-slate-400">
-                  {s.lloc.nom} · {ZONES_DATA[s.zonaId].nom} · {s.franja === "nit" ? "🌙" : "☀️"}
+              <p className="text-sm text-slate-300">
+                <b>Ets la Paeria.</b> Tens {TORNS_MANDAT} decisions i {PRESSUPOST_MANDAT} k€ per a tot el mandat. No
+                ho podràs arreglar tot: tria on actues.
+              </p>
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-slate-400">
+                  <span>Pressupost</span>
+                  <span className="tabular-nums">
+                    {Math.round(pressupostRestant)} / {PRESSUPOST_MANDAT} k€
+                  </span>
                 </div>
-                <div className="font-semibold">{s.titol}</div>
-                <p className="mt-1 text-sm text-slate-300">{s.context}</p>
-                <div className="mt-2 space-y-1">
-                  {s.opcions.map((o) => (
-                    <button
-                      key={o.titol}
-                      onClick={() => provaProposta(o, "situacio")}
-                      className={`w-full rounded-lg px-3 py-2 text-left text-sm transition ${
-                        proposta?.titol === o.titol ? "bg-white text-slate-950" : "bg-slate-800 hover:bg-slate-700"
-                      }`}
-                    >
-                      {o.titol}
-                    </button>
-                  ))}
+                <div className="h-1.5 overflow-hidden rounded bg-slate-800">
+                  <div
+                    className="h-full bg-sky-400"
+                    style={{ width: `${Math.max(0, (pressupostRestant / PRESSUPOST_MANDAT) * 100)}%` }}
+                  />
                 </div>
               </div>
-            ))}
+              <div className="text-xs uppercase tracking-wider text-slate-400">Alertes a la ciutat</div>
+              {alertes.length === 0 && <p className="text-sm text-slate-400">Cap barri en alerta ara mateix.</p>}
+              {alertes.map((a) => (
+                <button
+                  key={a.id}
+                  onClick={() => void obreAlerta(a)}
+                  className={`w-full rounded-xl border p-3 text-left transition ${
+                    alertaSel?.id === a.id ? "border-white bg-slate-800" : "border-slate-800 hover:bg-slate-900"
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-xs text-slate-400">
+                    <span>
+                      {a.lloc ? `${a.lloc.nom} · ` : ""}
+                      {ZONES_DATA[a.zonaId].nom} · {a.franja === "nit" ? "🌙" : "☀️"}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold text-white ${
+                        a.tipus === "conflicte" ? "bg-pink-600" : "bg-red-600"
+                      }`}
+                    >
+                      {a.tipus === "conflicte" ? "Conflicte" : "Malestar"}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-sm">
+                    <b>{PERFILS_DATA[a.perfilId].persona.nom}</b> a {Math.round(a.satisfaccio)}
+                    {a.preocupacio ? ` per ${INDICADOR_DEFS[a.preocupacio]?.nom.toLowerCase()}` : ""}
+                  </div>
+                </button>
+              ))}
+              {presentades.length > 0 && (
+                <>
+                  <div className="pt-2 text-xs uppercase tracking-wider text-slate-400">
+                    Propostes ciutadanes ({presentades.length})
+                  </div>
+                  {presentades.map((p, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setAlertaSel(null);
+                        provaProposta(p.informe.proposta, "situacio");
+                        setRevisant(idx);
+                      }}
+                      className="w-full rounded-xl border border-sky-900 bg-sky-950/40 p-3 text-left text-sm hover:bg-sky-950"
+                    >
+                      <div className="font-semibold">{p.informe.proposta.titol}</div>
+                      <div className="text-xs text-slate-400">
+                        {ZONES_DATA[p.informe.proposta.zonaId].nom} · suport {p.informe.consens}% · {p.informe.cost} k€
+                      </div>
+                    </button>
+                  ))}
+                </>
+              )}
             </>
           ) : (
             <div className="space-y-3">
@@ -374,17 +485,29 @@ export default function App() {
       </aside>
 
       {/* Panell dret: resultat */}
-      {!informe && zonaSel && (
+      {!informe && alertaSel && (
+        <aside className="absolute bottom-4 right-4 top-24 w-[400px] overflow-y-auto rounded-2xl bg-slate-950/85 p-4 backdrop-blur">
+          <PanellSituacio
+            key={alertaSel.id}
+            alerta={alertaSel}
+            situacioIA={situacioIA}
+            carregant={carregant === "situacio"}
+            pressupostRestant={pressupostRestant}
+            onOpcio={(p) => provaProposta(p, "situacio")}
+            onTanca={() => setAlertaSel(null)}
+          />
+        </aside>
+      )}
+
+      {!informe && !alertaSel && zonaSel && (
         <aside className="absolute bottom-4 right-4 top-24 w-[400px] overflow-y-auto rounded-2xl bg-slate-950/85 p-4 backdrop-blur">
           <PanellBarri
             estat={estat}
             zonaId={zonaSel}
             franja={franja}
+            alertes={alertes}
             onTanca={() => setZonaSel(null)}
-            onSituacio={(s) => {
-              setMode("apren");
-              setFranja(s.franja);
-            }}
+            onAlerta={(a) => void obreAlerta(a)}
             onProposa={() => setMode("proposa")}
           />
         </aside>
@@ -446,8 +569,13 @@ export default function App() {
               {carregant === "media" ? "Mediant…" : "🤝 Busca un acord"}
             </button>
             {origen === "situacio" ? (
-              <button onClick={decideix} className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-slate-950">
-                Decideix com a Paeria
+              <button
+                onClick={decideix}
+                disabled={informe.cost > pressupostRestant}
+                title={informe.cost > pressupostRestant ? "No hi ha prou pressupost" : ""}
+                className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-slate-950 disabled:opacity-40"
+              >
+                {revisant !== null ? "Aprova-la (Paeria)" : "Decideix com a Paeria"}
               </button>
             ) : (
               <button
@@ -462,6 +590,17 @@ export default function App() {
           </div>
         </aside>
       )}
+
+      {alertaSel && informe && (
+        <button
+          onClick={tanca}
+          className="absolute right-[428px] top-24 rounded-lg bg-slate-950/85 px-3 py-1.5 text-xs text-slate-300 backdrop-blur hover:text-white"
+        >
+          ← Torna a les opcions
+        </button>
+      )}
+
+      {acabat && <Balanc balanc={balancMandat(inicial, estat)} onReinicia={reinicia} />}
 
       {avis && !error && (
         <button
