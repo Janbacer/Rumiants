@@ -17,8 +17,8 @@ export const PROVEIDOR = (process.env.IA_PROVEIDOR || "gemini") as "gemini" | "c
 
 const MODELS = {
   gemini: {
-    normal: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-    rapid: process.env.GEMINI_MODEL_RAPID || process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    normal: process.env.GEMINI_MODEL || "gemini-3.8-flash",
+    rapid: process.env.GEMINI_MODEL_RAPID || process.env.GEMINI_MODEL || "gemini-3.8-flash",
   },
   claude: {
     normal: process.env.CLAUDE_MODEL || "claude-opus-5-5",
