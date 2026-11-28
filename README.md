@@ -8,24 +8,29 @@ Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mec�
 
 ```bash
 npm install
-cp .env.example .env   # i posa-hi ANTHROPIC_API_KEY
+cp .env.example .env   # i posa-hi GEMINI_API_KEY i ELEVENLABS_API_KEY
 npm run dev            # servidor :8787 + web :5173
 npm test               # tests del motor
+curl localhost:8787/api/salut   # diu quin proveïdor d'IA i si hi ha veus
 ```
 
-Sense clau, el mode **Aprèn** funciona sencer (el motor és local). Les veus, la interpretació i la mediació necessiten la clau o respostes desades a `apps/server/cache/`.
+- **Gemini** (per defecte): clau gratuïta a https://aistudio.google.com/apikey
+- **ElevenLabs**: clau a elevenlabs.io → Developers → API Keys
+- **Claude** (opcional): `IA_PROVEIDOR=claude` + `ANTHROPIC_API_KEY`
+
+Sense claus, el mode **Aprèn** funciona sencer (el motor és local). La interpretació, les frases dels perfils, la mediació i les veus necessiten les claus o respostes desades a `apps/server/cache/`.
 
 ## Arquitectura
 
 ```
 packages/engine   Motor determinista en TypeScript pur (sense dependències). Font de veritat.
-apps/server       Hono + Claude. Tradueix text → accions, dona veu als perfils, fa de mediadora.
+apps/server       Hono + IA (Gemini o Claude) + ElevenLabs. Tradueix text → accions, escriu i posa veu a les reaccions dels perfils, fa de mediadora.
 apps/web          React + Vite + Tailwind + MapLibre (mapa 3D de Lleida amb OpenFreeMap).
 ```
 
 ### Regla d'or: la IA no calcula números
 
-| Motor (determinista, testejat) | IA (Claude, sortida JSON validada amb Zod) |
+| Motor (determinista, testejat) | IA (Gemini o Claude, sortida JSON validada amb Zod) |
 |---|---|
 | Indicadors per zona i franja (dia/nit) | Interpretar la proposta en text lliure → accions del catàleg |
 | Satisfacció de cada perfil i per què ha canviat | Veu de cada perfil, coherent amb els seus resultats |
@@ -48,9 +53,13 @@ Així cada número de la pantalla es pot explicar i la demo és reproduïble.
 
 ⚠️ Els valors inicials dels indicadors són **simulats i plausibles**, no dades oficials. Si trobem dades obertes de la Paeria, es substitueixen a `zones.ts`.
 
+### Veus
+
+Cada perfil té una veu catalana de la Voice Library d'ElevenLabs (`apps/server/src/veus.ts`), amb el model `eleven_v3`. L'àudio només es genera quan algú prem 🔊 i es desa a `apps/server/cache/audio/`: cada frase costa crèdits una sola vegada. Si ElevenLabs respon "voice not found", afegiu la veu a *My Voices* des de la web o canvieu-la amb `VEU_*` al `.env`.
+
 ### Mode demo sense xarxa
 
-Cada resposta bona de Claude es desa a `apps/server/cache/`. Com que el motor és determinista, una demo assajada repeteix exactament les mateixes peticions: si la xarxa cau, el servidor les serveix des de la cache. Amb `DEMO_OFFLINE=1` només fa servir la cache.
+Cada resposta bona de la IA i cada àudio es desen a `apps/server/cache/`. Com que el motor és determinista, una demo assajada repeteix exactament les mateixes peticions: si la xarxa cau, el servidor les serveix des de la cache. Amb `DEMO_OFFLINE=1` només fa servir la cache.
 
 ## Línies de treball (equip de 4)
 

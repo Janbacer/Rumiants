@@ -2,8 +2,9 @@ import { serve } from "@hono/node-server";
 import { ACCIONS, FRANGES, PERFILS, ZONES, type InformeSimulacio } from "@mangala/engine";
 import { Hono } from "hono";
 import { z } from "zod/v4";
-import { ErrorIA, MODEL, MODEL_RAPID, demanaJSON } from "./llm";
+import { ErrorIA, MODEL, MODEL_RAPID, PROVEIDOR, demanaJSON } from "./llm";
 import { SYSTEM_INTERPRETA, SYSTEM_MEDIA, SYSTEM_VEUS, descriuInforme } from "./prompts";
+import { VEUS, generaVeu } from "./veus";
 
 const accioIds = ACCIONS.map((a) => a.id) as [string, ...string[]];
 
@@ -59,7 +60,28 @@ app.onError((err, c) => {
   return c.json({ error: err.message }, status);
 });
 
-app.get("/api/salut", (c) => c.json({ ok: true, model: MODEL, modelRapid: MODEL_RAPID }));
+app.get("/api/salut", (c) =>
+  c.json({
+    ok: true,
+    proveidor: PROVEIDOR,
+    model: MODEL,
+    modelRapid: MODEL_RAPID,
+    veus: Boolean(process.env.ELEVENLABS_API_KEY),
+  }),
+);
+
+/** Frase d'un perfil → àudio MP3 amb la seva veu (ElevenLabs). */
+app.post("/api/veu", async (c) => {
+  const body = z
+    .object({ perfilId: z.enum(PERFILS), text: z.string().min(1).max(600) })
+    .parse(await c.req.json());
+  const { audio, font } = await generaVeu(body.perfilId, body.text);
+  return c.body(new Uint8Array(audio), 200, {
+    "content-type": "audio/mpeg",
+    "x-font": font,
+    "x-veu": encodeURIComponent(VEUS[body.perfilId].nom),
+  });
+});
 
 /** Text lliure → proposta en accions del motor. */
 app.post("/api/interpreta", async (c) => {
@@ -105,6 +127,8 @@ app.post("/api/media", async (c) => {
 
 const port = Number(process.env.PORT || 8787);
 serve({ fetch: app.fetch, port }, () => {
-  console.log(`Servidor a http://localhost:${port} · model ${MODEL} · ràpid ${MODEL_RAPID}`);
-  if (!process.env.ANTHROPIC_API_KEY) console.warn("⚠️  Falta ANTHROPIC_API_KEY a .env (només funcionarà la cache).");
+  console.log(`Servidor a http://localhost:${port} · IA ${PROVEIDOR} (${MODEL}, ràpid ${MODEL_RAPID})`);
+  const clauIA = PROVEIDOR === "claude" ? "ANTHROPIC_API_KEY" : "GEMINI_API_KEY";
+  if (!process.env[clauIA]) console.warn(`⚠️  Falta ${clauIA} a .env (només funcionarà la cache).`);
+  if (!process.env.ELEVENLABS_API_KEY) console.warn("⚠️  Falta ELEVENLABS_API_KEY a .env (sense veus).");
 });

@@ -7,6 +7,7 @@ import {
 } from "@mangala/engine";
 import type { Reaccio } from "../api";
 import { colorSatisfaccio, signe } from "../colors";
+import { useAssemblea } from "../useAssemblea";
 
 const EMOJI: Record<Reaccio["emocio"], string> = {
   entusiasme: "😄",
@@ -24,6 +25,7 @@ export function Informe(props: {
   const { informe } = props;
   const zona = ZONES_DATA[informe.proposta.zonaId];
   const impactes = [...informe.impactes].sort((a, b) => a.delta - b.delta);
+  const assemblea = useAssemblea(props.veus);
 
   return (
     <div className="space-y-4">
@@ -47,13 +49,30 @@ export function Informe(props: {
         <Xifra etiqueta="Cost" valor={`${informe.cost} k€`} />
       </div>
 
+      {props.veus && (
+        <button
+          onClick={() =>
+            assemblea.sonant || assemblea.carregant ? assemblea.atura() : assemblea.escolta(impactes.map((i) => i.perfilId))
+          }
+          className="w-full rounded-lg bg-indigo-500 py-2 text-sm font-semibold text-white hover:bg-indigo-400"
+        >
+          {assemblea.carregant ? "Preparant les veus…" : assemblea.sonant ? "⏹ Atura l'assemblea" : "🔊 Escolta l'assemblea"}
+        </button>
+      )}
+      {assemblea.error && <div className="text-xs text-rose-300">Veus: {assemblea.error}</div>}
+
       <div className="space-y-2">
         {impactes.map((i) => {
           const p = PERFILS_DATA[i.perfilId];
           const veu = props.veus?.find((v) => v.perfilId === i.perfilId);
           const amplada = Math.min(100, Math.abs(i.delta) * 2.5);
           return (
-            <div key={i.perfilId} className="rounded-lg border border-slate-800 bg-slate-900/80 p-3">
+            <div
+              key={i.perfilId}
+              className={`rounded-lg border bg-slate-900/80 p-3 transition ${
+                assemblea.sonant === i.perfilId ? "scale-[1.02] border-indigo-400 shadow-lg shadow-indigo-500/20" : "border-slate-800"
+              }`}
+            >
               <div className="flex items-center gap-2">
                 <div
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-slate-950"
@@ -84,6 +103,13 @@ export function Informe(props: {
               </div>
               {veu ? (
                 <p className="mt-2 text-sm italic text-slate-200">
+                  <button
+                    onClick={() => assemblea.escolta([i.perfilId])}
+                    className="mr-1 not-italic opacity-70 hover:opacity-100"
+                    title={`Escolta ${p.persona.nom}`}
+                  >
+                    {assemblea.sonant === i.perfilId ? "🔊" : "🔈"}
+                  </button>
                   {EMOJI[veu.emocio]} “{veu.frase}”
                 </p>
               ) : props.carregantVeus ? (

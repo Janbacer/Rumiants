@@ -41,7 +41,29 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+const audios = new Map<string, Promise<string>>();
+
+/** Àudio MP3 d'una frase. Es memoritza per no gastar crèdits dues vegades. */
+function veu(perfilId: ProfileId, text: string): Promise<string> {
+  const clau = `${perfilId}|${text}`;
+  let p = audios.get(clau);
+  if (!p) {
+    p = fetch("/api/veu", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ perfilId, text }),
+    }).then(async (r) => {
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `Error ${r.status}`);
+      return URL.createObjectURL(await r.blob());
+    });
+    p.catch(() => audios.delete(clau));
+    audios.set(clau, p);
+  }
+  return p;
+}
+
 export const api = {
+  veu,
   interpreta: (text: string, zonaId?: ZoneId) => post<Interpretacio>("/api/interpreta", { text, zonaId }),
   veus: (informe: InformeSimulacio) => post<{ reaccions: Reaccio[]; font: Font }>("/api/veus", informe),
   media: (informe: InformeSimulacio) => post<Mediacio>("/api/media", informe),
