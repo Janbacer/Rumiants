@@ -1,9 +1,7 @@
 import { PERFILS_DATA, PRESSUPOST_MANDAT, type BalancMandat } from "@mangala/engine";
 import { signe } from "../colors";
+import { amb } from "../text";
 
-/** Article personal en català: la Rosa, el Pau, l'Àlex. */
-const FEMENINS = new Set(["Rosa", "Laia", "Marta"]);
-const amb = (nom: string) => (/^[AEIOUÀÈÉÍÒÓÚ]/i.test(nom) ? `l'${nom}` : FEMENINS.has(nom) ? `la ${nom}` : `el ${nom}`);
 
 /** Final del mandat. No hi ha nota: hi ha a qui has ajudat i a qui has deixat enrere. */
 export function Balanc(props: { balanc: BalancMandat; onReinicia: () => void }) {

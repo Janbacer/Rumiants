@@ -9,6 +9,7 @@ import {
   type ZoneId,
 } from "@mangala/engine";
 import { colorConflicte, colorSatisfaccio } from "../colors";
+import { paraulaConflicte, paraulaSatisfaccio } from "../text";
 
 /**
  * Retrat d'un barri: com està cada col·lectiu i què li preocupa.
@@ -48,19 +49,24 @@ export function PanellBarri(props: {
         <div className="rounded-lg bg-slate-900 p-2">
           <div className="text-lg font-bold" style={{ color: colorSatisfaccio(d.satisfaccio) }}>
             {Math.round(d.satisfaccio)}
+            <span className="text-xs font-normal text-slate-500">/100</span>
           </div>
+          <div className="text-xs text-slate-200">{paraulaSatisfaccio(d.satisfaccio)}</div>
           <div className="text-[10px] uppercase tracking-wider text-slate-400">Satisfacció</div>
         </div>
         <div className="rounded-lg bg-slate-900 p-2">
           <div className="text-lg font-bold" style={{ color: colorConflicte(d.conflicte) }}>
             {Math.round(d.conflicte)}
           </div>
+          <div className="text-xs text-slate-200">{paraulaConflicte(d.conflicte)}</div>
           <div className="text-[10px] uppercase tracking-wider text-slate-400">Conflicte</div>
         </div>
         <div className="rounded-lg bg-slate-900 p-2">
           <div className="text-lg font-bold" style={{ color: colorSatisfaccio(altra.satisfaccio) }}>
             {Math.round(altra.satisfaccio)}
+            <span className="text-xs font-normal text-slate-500">/100</span>
           </div>
+          <div className="text-xs text-slate-200">{paraulaSatisfaccio(altra.satisfaccio)}</div>
           <div className="text-[10px] uppercase tracking-wider text-slate-400">
             {props.franja === "nit" ? "De dia" : "De nit"}
           </div>
@@ -80,8 +86,11 @@ export function PanellBarri(props: {
                 <span className="truncate">
                   <b>{pf.persona.nom}</b> <span className="text-slate-400">· {pf.collectiu}</span>
                 </span>
-                <span className="font-bold" style={{ color: colorSatisfaccio(p.satisfaccio) }}>
-                  {Math.round(p.satisfaccio)}
+                <span className="whitespace-nowrap text-xs text-slate-400">
+                  {paraulaSatisfaccio(p.satisfaccio)}{" "}
+                  <b className="text-sm" style={{ color: colorSatisfaccio(p.satisfaccio) }}>
+                    {Math.round(p.satisfaccio)}
+                  </b>
                 </span>
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded bg-slate-800">

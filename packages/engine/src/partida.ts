@@ -102,7 +102,17 @@ export function alertesPartida(estat: EstatCiutat, resoltes: readonly string[], 
     };
   });
   const idsPreparades = new Set(preparades.map((a) => a.id));
-  const resta = detectades.filter((a) => !idsPreparades.has(a.id) && !resoltes.includes(a.id));
+  // Varietat: entre les detectades, com a màxim una per tipus de problema (mateix col·lectiu i
+  // mateixa preocupació), perquè el joc no parli sempre del mateix. Ens quedem la més greu
+  // (ja venen ordenades). No es compara amb els casos preparats: una alerta greu sempre surt.
+  const vist = new Set<string>();
+  const resta = detectades.filter((a) => {
+    if (idsPreparades.has(a.id) || resoltes.includes(a.id)) return false;
+    const tipus = `${a.perfilId}:${a.preocupacio}`;
+    if (vist.has(tipus)) return false;
+    vist.add(tipus);
+    return true;
+  });
   return [...preparades, ...resta].slice(0, max);
 }
 

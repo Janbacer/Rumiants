@@ -31,6 +31,7 @@ import { Informe } from "./components/Informe";
 import { MAPBOX_TOKEN, Mapa, type VistaMapa } from "./components/Mapa";
 import { PanellBarri } from "./components/PanellBarri";
 import { CONF_MAX, SAT_MAX, SAT_MIN, colorConflicte, colorSatisfaccio } from "./colors";
+import { amb, paraulaSatisfaccio } from "./text";
 
 /**
  * On és el lloc que esmenta la proposta. Primer els llocs coneguts; si no hi és,
@@ -180,6 +181,9 @@ export default function App() {
     setMode("apren");
     setAlertaSel(a);
     setZonaSel(a.zonaId);
+    if (a.franja !== franja) {
+      setAvis(a.franja === "nit" ? "🌙 Ara mires la ciutat de nit: aquesta alerta passa de nit." : "☀️ Ara mires la ciutat de dia: aquesta alerta passa de dia.");
+    }
     setFranja(a.franja);
     setSituacioIA(null);
     setError(null);
@@ -210,11 +214,18 @@ export default function App() {
     setRevisant(null);
     setAlertaSel(null);
     setEstat(seguent);
-    setAvis(
-      aplicats.length
-        ? `Decisió aplicada. Efecte retardat: ${aplicats.map((a) => ZONES_DATA[a.zonaId].nom).join(", ")} rep part de l'activitat desplaçada.`
-        : "Decisió aplicada a la ciutat.",
-    );
+    // Què ha canviat, en concret: qui hi guanya més i qui hi perd més.
+    const ordenats = [...informe.impactes].sort((x, y) => y.delta - x.delta);
+    const guanya = ordenats[0]!;
+    const perd = ordenats[ordenats.length - 1]!;
+    const fmt = (i: typeof guanya) =>
+      `${amb(PERFILS_DATA[i.perfilId].persona.nom)} passa de ${Math.round(i.abans)} a ${Math.round(i.despres)}`;
+    const lloc = `${ZONES_DATA[informe.proposta.zonaId].nom} ${informe.proposta.franja === "nit" ? "de nit" : "de dia"}`;
+    const canvis = [guanya.delta > 0 ? fmt(guanya) : null, perd.delta < 0 ? fmt(perd) : null].filter(Boolean).join("; ");
+    const retard = aplicats.length
+      ? ` Efecte retardat: ${aplicats.map((a) => ZONES_DATA[a.zonaId].nom).join(", ")} rep part de l'activitat desplaçada.`
+      : "";
+    setAvis(`${lloc}: ${canvis || "pocs canvis"}.${retard}`);
     tanca();
     if (seguent.torn >= TORNS_MANDAT || seguent.pressupostGastat >= PRESSUPOST_MANDAT) setAcabat(true);
   }
@@ -270,6 +281,7 @@ export default function App() {
       {/* Llegenda */}
       <div className="pointer-events-none absolute bottom-4 left-[372px] rounded-xl bg-slate-950/80 px-3 py-2 text-xs backdrop-blur">
         <div className="mb-1 text-slate-300">
+          <b className="text-white">{franja === "nit" ? "🌙 De nit" : "☀️ De dia"}</b> ·{" "}
           {vista === "satisfaccio" ? "Satisfacció mitjana del barri" : "Conflicte entre col·lectius"}
         </div>
         <div className="flex items-center gap-2">
@@ -390,7 +402,8 @@ export default function App() {
                     </span>
                   </div>
                   <div className="mt-1 text-sm">
-                    <b>{PERFILS_DATA[a.perfilId].persona.nom}</b> a {Math.round(a.satisfaccio)}
+                    <b>{PERFILS_DATA[a.perfilId].persona.nom}</b> a {Math.round(a.satisfaccio)} (
+                    {paraulaSatisfaccio(a.satisfaccio).toLowerCase()})
                     {a.preocupacio ? ` per ${INDICADOR_DEFS[a.preocupacio]?.nom.toLowerCase()}` : ""}
                   </div>
                 </button>

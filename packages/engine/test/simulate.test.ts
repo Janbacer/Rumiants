@@ -274,3 +274,13 @@ describe("partida", () => {
     expect(b.perfils).toHaveLength(6);
   });
 });
+
+describe("varietat d'alertes", () => {
+  it("entre les alertes detectades no repeteix el mateix problema i manté la més greu", async () => {
+    const { alertesPartida } = await import("../src");
+    const a = alertesPartida(estatInicial(), []).filter((x) => !x.situacioId);
+    const tipus = a.map((x) => `${x.perfilId}:${x.preocupacio}`);
+    expect(new Set(tipus).size).toBe(tipus.length);
+    expect(a[0]?.id).toBe("mariola:nit");
+  });
+});
