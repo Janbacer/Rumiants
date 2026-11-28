@@ -1,0 +1,100 @@
+import {
+  ACCIONS,
+  INDICADOR_DEFS,
+  PERFILS,
+  PERFILS_DATA,
+  ZONES_DATA,
+  type InformeSimulacio,
+} from "@mangala/engine";
+
+/**
+ * Context compartit per tots els prompts. És estable entre peticions (es pot
+ * cachejar) i és l'única font de veritat sobre què pot fer el motor.
+ */
+const CATALEG = ACCIONS.map(
+  (a) => `- ${a.id}: ${a.nom}. ${a.descripcio} (cost base ${a.cost} k€; té efecte ${Object.keys(a.efectes).join(" i ") || "directe"})`,
+).join("\n");
+
+const ZONES = Object.values(ZONES_DATA)
+  .map((z) => `- ${z.id}: ${z.nom} (${z.barri}). ${z.descripcio}`)
+  .join("\n");
+
+const PERFILS_TXT = PERFILS.map((id) => {
+  const p = PERFILS_DATA[id];
+  return `- ${id} — ${p.persona.nom}, ${p.persona.edat} anys (${p.collectiu}). ${p.persona.descripcio} Matisos: ${p.persona.matisos.join(" ")}`;
+}).join("\n");
+
+const BASE = `Formes part de "Convivència en joc", una experiència interactiva per a la ciutat de Lleida dins del Pacte per la Convivència i el Civisme.
+La idea central: conviure vol dir prendre decisions en una ciutat compartida per persones amb necessitats diferents. No hi ha respostes perfectes.
+
+Un motor de simulació determinista calcula els efectes numèrics. Tu NO inventes números: treballes amb el catàleg d'accions i amb els resultats que et passa el motor.
+
+Zones de Lleida disponibles:
+${ZONES}
+
+Catàleg d'accions del motor:
+${CATALEG}
+
+Perfils ciutadans:
+${PERFILS_TXT}
+
+Escriu sempre en català correcte, proper i natural.`;
+
+export const SYSTEM_INTERPRETA = `${BASE}
+
+La teva tasca: una persona (ciutadana, entitat o empresa) escriu una proposta per a Lleida en text lliure. Tradueix-la a accions del catàleg perquè el motor la pugui simular.
+
+Regles:
+- Tria NOMÉS accions del catàleg que representin de debò el que demana la proposta. Si una part no hi encaixa, digues-ho a "suposits" en lloc de forçar-la.
+- La intensitat va de 0.5 (versió petita o puntual) a 1.5 (versió gran o permanent). 1 és la versió estàndard.
+- Si no s'indica zona, tria la més adequada de la llista i explica-ho a "suposits".
+- "franja": "nit" si la proposta passa principalment de nit; si no, "dia".
+- Si la proposta no és competència d'un ajuntament, és il·legal, discriminatòria o no és simulable, posa "dins_competencia": false, explica el motiu amb respecte i deixa "accions" buit.
+- El títol ha de ser curt (màxim 8 paraules).`;
+
+export const SYSTEM_VEUS = `${BASE}
+
+La teva tasca: donar veu als perfils ciutadans davant d'una proposta que el motor ja ha simulat. Cada perfil reacciona segons els SEUS resultats (delta de satisfacció i motius).
+
+Regles:
+- Cada reacció és una frase en primera persona, de 15 a 35 paraules, com la diria aquella persona a la plaça. Parla d'una situació concreta de la seva vida, no de xifres.
+- El to ha de ser coherent amb el delta: positiu si guanya, crític si perd, ambivalent si és petit.
+- Fes servir els matisos del perfil: ningú és una caricatura. Una persona que perd pot reconèixer el que té de bo la proposta, i a l'inrevés.
+- Mai estereotips ofensius ni insults. Les crítiques són fermes però respectuoses.
+- "que_canviaria": què demanaria aquesta persona per acceptar-la (o millorar-la), en una frase curta.`;
+
+export const SYSTEM_MEDIA = `${BASE}
+
+La teva tasca: fer de mediadora. Has rebut una proposta, la seva simulació i qui hi perd. Proposa ajustos concrets perquè més col·lectius la puguin acceptar sense desvirtuar-la.
+
+Regles:
+- Proposa de 2 a 3 alternatives diferents entre si. Cada alternativa és una llista de canvis sobre les accions actuals: afegir una acció del catàleg, treure'n una, o ajustar-ne la intensitat (0.5–1.5).
+- Prioritza els col·lectius que més hi perden, però no a costa de fer perdre molt a un altre.
+- Tingues en compte el cost: no tot es pot resoldre gastant més.
+- Explica cada alternativa en una o dues frases, com ho faria una mediadora de barri.
+- El motor verificarà cada alternativa; no inventis xifres de resultat.`;
+
+export function descriuInforme(inf: InformeSimulacio): string {
+  const z = ZONES_DATA[inf.proposta.zonaId];
+  const accions = inf.proposta.accions.map((a) => `${a.accioId} (intensitat ${a.intensitat})`).join(", ");
+  const indicadors = Object.entries(inf.deltaIndicadors)
+    .map(([k, v]) => `${INDICADOR_DEFS[k]?.nom ?? k}: ${v > 0 ? "+" : ""}${v}`)
+    .join(", ");
+  const impactes = inf.impactes
+    .map((i) => {
+      const motius = i.motius
+        .slice(0, 3)
+        .map((m) => `${m.font === "directe" ? "efecte directe" : INDICADOR_DEFS[m.font]?.nom}: ${m.punts > 0 ? "+" : ""}${m.punts}`)
+        .join("; ");
+      return `- ${i.perfilId}: satisfacció ${i.abans} → ${i.despres} (delta ${i.delta > 0 ? "+" : ""}${i.delta}, ${i.accepta ? "l'accepta" : "NO l'accepta"}). Motius: ${motius || "cap canvi rellevant"}`;
+    })
+    .join("\n");
+  return `Proposta: "${inf.proposta.titol}"
+Zona: ${z.nom} (${inf.proposta.franja})
+Accions: ${accions || "cap"}
+Canvis als indicadors: ${indicadors || "cap"}
+Cost: ${inf.cost} k€
+Consens: ${inf.consens}%
+Impacte per perfil:
+${impactes}`;
+}

@@ -1,0 +1,60 @@
+# Convivència en joc · HackEPS 2026
+
+Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mecàniques de joc per entendre que **conviure és prendre decisions** en una ciutat compartida per persones amb necessitats diferents.
+
+**Concepte:** aprèn amb situacions reals de Lleida i després posa a prova la teva pròpia proposta per a la ciutat. La IA la interpreta, el motor en calcula l'impacte sobre cada col·lectiu, els perfils hi reaccionen amb veu pròpia i una mediadora proposa ajustos que el motor verifica.
+
+## Arrencar
+
+```bash
+npm install
+cp .env.example .env   # i posa-hi ANTHROPIC_API_KEY
+npm run dev            # servidor :8787 + web :5173
+npm test               # tests del motor
+```
+
+Sense clau, el mode **Aprèn** funciona sencer (el motor és local). Les veus, la interpretació i la mediació necessiten la clau o respostes desades a `apps/server/cache/`.
+
+## Arquitectura
+
+```
+packages/engine   Motor determinista en TypeScript pur (sense dependències). Font de veritat.
+apps/server       Hono + Claude. Tradueix text → accions, dona veu als perfils, fa de mediadora.
+apps/web          React + Vite + Tailwind + MapLibre (mapa 3D de Lleida amb OpenFreeMap).
+```
+
+### Regla d'or: la IA no calcula números
+
+| Motor (determinista, testejat) | IA (Claude, sortida JSON validada amb Zod) |
+|---|---|
+| Indicadors per zona i franja (dia/nit) | Interpretar la proposta en text lliure → accions del catàleg |
+| Satisfacció de cada perfil i per què ha canviat | Veu de cada perfil, coherent amb els seus resultats |
+| Consens, equitat, cost, efectes retardats | Alternatives de mediació (que el motor torna a simular) |
+
+Així cada número de la pantalla es pot explicar i la demo és reproduïble.
+
+### El model
+
+- **6 indicadors** (0–100): soroll, neteja, seguretat percebuda, vida i activitat, accessibilitat, activitat econòmica.
+- **6 perfils** amb persona i matisos (Rosa, Pau, Jordi, Laia, Marta, Àlex). Cada perfil té una sensibilitat a cada indicador entre −1 i 1.
+- **5 zones** reals (coordenades d'OSM), cadascuna amb indicadors de dia i de nit i la presència de cada perfil.
+- **15 accions** al catàleg (`packages/engine/src/data/accions.ts`). Ampliar el catàleg enriqueix el joc sense tocar el motor.
+- **Satisfacció** = `50 + 50·tanh(2·x/50)`, amb `x` = mitjana ponderada per sensibilitat de (indicador − 50) + efectes directes.
+- **Aversió a la pèrdua** (Kahneman i Tversky): en la reacció a una proposta, les pèrdues pesen ×2. La satisfacció a escala ciutat és l'objectiva.
+- **Acceptació**: un perfil accepta si la pèrdua percebuda no supera 3 punts. **Consens** = % ponderat per presència a la zona.
+- **Equitat**: 100 − (millor perfil − pitjor perfil) a escala ciutat.
+- **Efectes retardats**: tancar terrasses desplaça part de l'activitat a una altra zona el torn següent.
+- **Mapa**: cada zona és una torre. Color = satisfacció mitjana; alçada = conflicte (distància entre el perfil més i menys satisfet).
+
+⚠️ Els valors inicials dels indicadors són **simulats i plausibles**, no dades oficials. Si trobem dades obertes de la Paeria, es substitueixen a `zones.ts`.
+
+### Mode demo sense xarxa
+
+Cada resposta bona de Claude es desa a `apps/server/cache/`. Com que el motor és determinista, una demo assajada repeteix exactament les mateixes peticions: si la xarxa cau, el servidor les serveix des de la cache. Amb `DEMO_OFFLINE=1` només fa servir la cache.
+
+## Línies de treball (equip de 4)
+
+- **A · Mapa i experiència**: cicle dia/nit, animacions de càmera, so ambiental lligat al soroll, ciutadans caminant.
+- **B · Motor**: afinar pesos, més accions, situacions noves. Tot amb tests.
+- **C · IA**: prompts, assemblea de veïns (debat entre perfils), veu (TTS), proposta per veu.
+- **D · Contingut i pitch**: situacions reals de Lleida, dades obertes, guió de la demo, mode jurat amb mòbils.

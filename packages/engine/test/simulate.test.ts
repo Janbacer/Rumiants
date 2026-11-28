@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import {
+  ACCIONS,
+  PERFILS,
+  SITUACIONS,
+  ZONES,
+  avancaTorn,
+  estatInicial,
+  satisfaccio,
+  simula,
+  type Proposta,
+} from "../src";
+
+const concertNit: Proposta = {
+  titol: "Concert a Ricard Vinyes",
+  zonaId: "ricard_vinyes",
+  franja: "nit",
+  accions: [{ accioId: "concert", intensitat: 1 }],
+};
+
+describe("motor de convivència", () => {
+  it("és determinista", () => {
+    const a = simula(estatInicial(), concertNit).informe;
+    const b = simula(estatInicial(), concertNit).informe;
+    expect(a).toEqual(b);
+  });
+
+  it("no modifica l'estat d'entrada", () => {
+    const e = estatInicial();
+    const copia = structuredClone(e);
+    simula(e, concertNit);
+    expect(e).toEqual(copia);
+  });
+
+  it("una mateixa decisió afecta de manera desigual: el concert agrada als joves i molesta la gent gran", () => {
+    const { impactes } = simula(estatInicial(), concertNit).informe;
+    const joves = impactes.find((i) => i.perfilId === "joves")!;
+    const grans = impactes.find((i) => i.perfilId === "gent_gran")!;
+    expect(joves.delta).toBeGreaterThan(0);
+    expect(grans.delta).toBeLessThan(0);
+    expect(grans.motius[0]?.font).toBe("soroll");
+  });
+
+  it("la satisfacció sempre és entre 0 i 100", () => {
+    const extrem = { soroll: 100, neteja: 0, seguretat: 0, activitat: 0, accessibilitat: 0, comerc: 0 };
+    for (const p of PERFILS) {
+      const s = satisfaccio(p, extrem, -500);
+      expect(s).toBeGreaterThanOrEqual(0);
+      expect(s).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it("limita la intensitat que proposi la IA", () => {
+    const { informe } = simula(estatInicial(), {
+      ...concertNit,
+      accions: [{ accioId: "concert", intensitat: 9 }],
+    });
+    expect(informe.proposta.accions[0]?.intensitat).toBe(1.5);
+    expect(informe.avisos.length).toBeGreaterThan(0);
+  });
+
+  it("ignora accions desconegudes en lloc de petar", () => {
+    const { informe } = simula(estatInicial(), {
+      ...concertNit,
+      accions: [{ accioId: "aeroport", intensitat: 1 }],
+    });
+    expect(informe.proposta.accions).toHaveLength(0);
+    expect(informe.avisos[0]).toMatch(/desconeguda/);
+  });
+
+  it("tancar terrasses desplaça l'activitat a la zona veïna el torn següent", () => {
+    const e0 = estatInicial();
+    const { estat: e1, informe } = simula(e0, SITUACIONS[0]!.opcions[0]!);
+    expect(informe.efectesRetardats).toHaveLength(1);
+    const desti = informe.efectesRetardats[0]!.zonaId;
+    expect(desti).toBe("camps_elisis");
+
+    const sorollAbans = e1.zones[desti].indicadors.nit.soroll;
+    const { estat: e2, aplicats } = avancaTorn(e1);
+    expect(aplicats).toHaveLength(1);
+    expect(e2.zones[desti].indicadors.nit.soroll).toBeGreaterThan(sorollAbans);
+    expect(e2.pendents).toHaveLength(0);
+  });
+
+  it("els motius expliquen el canvi de satisfacció", () => {
+    const { impactes } = simula(estatInicial(), concertNit).informe;
+    for (const i of impactes) {
+      const suma = i.motius.reduce((a, m) => a + m.punts, 0);
+      expect(Math.abs(suma - i.delta)).toBeLessThan(1);
+    }
+  });
+
+  it("cap opció preparada és gratis i bona per a tothom (no hi ha resposta perfecta)", () => {
+    for (const s of SITUACIONS) {
+      for (const o of s.opcions) {
+        const { impactes, cost } = simula(estatInicial(), o).informe;
+        const algunPerd = impactes.some((i) => i.delta < 0);
+        // Si ningú hi perd, el preu és el pressupost que no es gasta en una altra cosa.
+        expect(algunPerd || cost >= 50, `${s.id} / ${o.titol}`).toBe(true);
+      }
+    }
+  });
+
+  it("acceptar depèn del canvi, no del nivell absolut", () => {
+    // Als Camps Elisis de nit la Laia parteix d'una seguretat baixa; si millora, ha d'acceptar.
+    const { impactes } = simula(estatInicial(), {
+      titol: "Llum",
+      zonaId: "camps_elisis",
+      franja: "nit",
+      accions: [{ accioId: "il_luminacio", intensitat: 1 }],
+    }).informe;
+    const laia = impactes.find((i) => i.perfilId === "dones_nit")!;
+    expect(laia.delta).toBeGreaterThan(0);
+    expect(laia.accepta).toBe(true);
+  });
+
+  it("totes les accions del catàleg tenen algun efecte i cost positiu", () => {
+    for (const a of ACCIONS) {
+      expect(a.cost).toBeGreaterThan(0);
+      expect(Object.keys(a.efectes).length + Object.keys(a.modificadorsPerfil ?? {}).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("totes les zones tenen dades completes", () => {
+    const e = estatInicial();
+    for (const z of ZONES) {
+      for (const p of PERFILS) {
+        expect(e.zones[z].presencia.dia[p]).toBeTypeOf("number");
+        expect(e.zones[z].presencia.nit[p]).toBeTypeOf("number");
+      }
+    }
+  });
+});
+
+describe("mediació", () => {
+  it("aplica canvis i ignora accions desconegudes", async () => {
+    const { aplicaCanvis } = await import("../src");
+    const p = aplicaCanvis(concertNit, [
+      { tipus: "ajustar", accioId: "concert", intensitat: 0.6 },
+      { tipus: "afegir", accioId: "neteja_intensiva" },
+      { tipus: "afegir", accioId: "inventada" },
+    ]);
+    expect(p.accions).toEqual([
+      { accioId: "concert", intensitat: 0.6 },
+      { accioId: "neteja_intensiva", intensitat: 1 },
+    ]);
+    expect(aplicaCanvis(p, [{ tipus: "treure", accioId: "concert" }]).accions).toHaveLength(1);
+  });
+});

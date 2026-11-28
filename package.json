@@ -1,0 +1,14 @@
+{
+  "name": "mangala-ai",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev": "npm run dev -w @mangala/server & npm run dev -w @mangala/web",
+    "dev:web": "npm run dev -w @mangala/web",
+    "dev:server": "npm run dev -w @mangala/server",
+    "test": "npm test -w @mangala/engine",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build -w @mangala/web"
+  }
+}
