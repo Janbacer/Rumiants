@@ -5,38 +5,39 @@ import {
   satisfaccioZona,
   type EstatCiutat,
   type Franja,
+  type Lloc,
   type ZoneId,
 } from "@mangala/engine";
+import mapboxgl from "mapbox-gl";
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { colorSatisfaccio } from "../colors";
 
 /**
- * Mapa 3D de Lleida.
- * - Dia: estil clar. Nit: estil fosc amb edificis il·luminats.
- * - Cada zona és una "torre": el COLOR és la satisfacció mitjana i
- *   l'ALÇADA és el conflicte (distància entre el perfil més i menys satisfet).
- *   Torres altes i vermelles = zones calentes.
+ * Mapa 3D de Lleida per barris.
+ *
+ * - Amb MAPBOX_TOKEN: estil Mapbox Standard (edificis 3D i llum de dia/nit real).
+ * - Sense token: MapLibre + OpenFreeMap, gratuït, amb edificis extruïts.
+ *
+ * Cada barri es pinta amb la satisfacció mitjana calculada pel motor
+ * (vermell → groc → verd). El gruix de la vora indica el conflicte entre
+ * perfils. Una xinxeta marca el lloc concret de la proposta, si n'hi ha.
  */
-const ESTILS: Record<Franja, string> = {
+export const MAPBOX_TOKEN: string | undefined = import.meta.env.MAPBOX_TOKEN || undefined;
+const AMB_MAPBOX = Boolean(MAPBOX_TOKEN);
+
+const LIMITS: [[number, number], [number, number]] = [
+  [0.58, 41.585],
+  [0.665, 41.648],
+];
+
+const ESTILS_LLIURES: Record<Franja, string> = {
   dia: "https://tiles.openfreemap.org/styles/positron",
   nit: "https://tiles.openfreemap.org/styles/dark",
 };
+const EDIFICIS_LLIURES: Record<Franja, string> = { dia: "#d9dde3", nit: "#1e293b" };
 
-const EDIFICIS: Record<Franja, string> = { dia: "#d9dde3", nit: "#1e293b" };
-
-function cercle([lng, lat]: [number, number], radiMetres: number, punts = 32): [number, number][] {
-  const dLat = radiMetres / 111_320;
-  const dLng = radiMetres / (111_320 * Math.cos((lat * Math.PI) / 180));
-  const anell: [number, number][] = [];
-  for (let i = 0; i <= punts; i++) {
-    const a = (i / punts) * 2 * Math.PI;
-    anell.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
-  }
-  return anell;
-}
-
-function geojsonZones(estat: EstatCiutat, franja: Franja): GeoJSON.FeatureCollection {
+function geojsonBarris(estat: EstatCiutat, franja: Franja, sel: ZoneId | null): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features: ZONES.map((id) => {
@@ -46,15 +47,23 @@ function geojsonZones(estat: EstatCiutat, franja: Franja): GeoJSON.FeatureCollec
       const conflicte = Math.max(...sats) - Math.min(...sats);
       return {
         type: "Feature",
-        properties: { id, color: colorSatisfaccio(mitjana), alcada: 15 + conflicte * 3 },
-        geometry: { type: "Polygon", coordinates: [cercle(z.coordenades, 18)] },
+        id: ZONES.indexOf(id),
+        properties: {
+          id,
+          color: colorSatisfaccio(mitjana),
+          vora: 1 + Math.min(5, conflicte / 8),
+          sel: id === sel ? 1 : 0,
+        },
+        geometry: { type: "Polygon", coordinates: [z.poligon] },
       };
     }),
   };
 }
 
-function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja) {
-  if (!map.getLayer("edificis-3d")) {
+function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja, sel: ZoneId | null) {
+  // Amb Mapbox Standard, "slot: middle" posa els barris sota els edificis 3D i les etiquetes.
+  const slot = AMB_MAPBOX ? { slot: "middle" } : {};
+  if (!AMB_MAPBOX && !map.getLayer("edificis-3d")) {
     const primeraEtiqueta = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
     map.addLayer(
       {
@@ -64,7 +73,7 @@ function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja) {
         "source-layer": "building",
         minzoom: 13,
         paint: {
-          "fill-extrusion-color": EDIFICIS[franja],
+          "fill-extrusion-color": EDIFICIS_LLIURES[franja],
           "fill-extrusion-height": ["coalesce", ["get", "render_height"], 10],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
           "fill-extrusion-opacity": 0.85,
@@ -73,102 +82,145 @@ function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja) {
       primeraEtiqueta,
     );
   }
-  if (!map.getSource("zones")) {
-    map.addSource("zones", { type: "geojson", data: geojsonZones(estat, franja) });
-    map.addLayer({
-      id: "zones-torres",
-      type: "fill-extrusion",
-      source: "zones",
-      paint: {
-        "fill-extrusion-color": ["get", "color"],
-        "fill-extrusion-height": ["get", "alcada"],
-        "fill-extrusion-opacity": 0.9,
-      },
-    });
-  }
+  if (map.getSource("barris")) return;
+  map.addSource("barris", { type: "geojson", data: geojsonBarris(estat, franja, sel) });
+  map.addLayer({
+    id: "barris-fons",
+    type: "fill",
+    source: "barris",
+    ...slot,
+    paint: {
+      "fill-color": ["get", "color"],
+      "fill-opacity": ["case", ["==", ["get", "sel"], 1], 0.5, 0.32],
+    },
+  } as maplibregl.FillLayerSpecification);
+  map.addLayer({
+    id: "barris-vora",
+    type: "line",
+    source: "barris",
+    ...slot,
+    paint: {
+      "line-color": ["case", ["==", ["get", "sel"], 1], "#ffffff", ["get", "color"]],
+      "line-width": ["case", ["==", ["get", "sel"], 1], 4, ["get", "vora"]],
+      "line-opacity": 0.9,
+    },
+  } as maplibregl.LineLayerSpecification);
 }
 
 export function Mapa(props: {
   estat: EstatCiutat;
   franja: Franja;
   zonaSel: ZoneId | null;
+  lloc: Lloc | null;
   onZona: (z: ZoneId) => void;
 }) {
   const contenidor = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
-  const marcadors = useRef<Record<string, HTMLDivElement>>({});
+  const etiquetes = useRef<Record<string, HTMLDivElement>>({});
+  const xinxeta = useRef<maplibregl.Marker | null>(null);
   const darrer = useRef(props);
   darrer.current = props;
 
   // Crear el mapa un sol cop.
   useEffect(() => {
-    const map = new maplibregl.Map({
+    const comu = {
       container: contenidor.current!,
-      style: ESTILS[props.franja],
       center: LLEIDA_CENTRE,
-      zoom: 14.6,
-      pitch: 60,
-      bearing: -20,
-      maxPitch: 75,
-    });
+      zoom: 14,
+      pitch: 58,
+      bearing: -15,
+      maxBounds: LIMITS,
+    };
+    let map: MLMap;
+    if (AMB_MAPBOX) {
+      mapboxgl.accessToken = MAPBOX_TOKEN!;
+      const mb = new mapboxgl.Map({ ...comu, style: "mapbox://styles/mapbox/standard", antialias: true });
+      mb.on("style.load", () => {
+        mb.setConfigProperty("basemap", "lightPreset", props.franja === "nit" ? "night" : "day");
+      });
+      // Mapbox i MapLibre comparteixen l'API que fem servir aquí.
+      map = mb as unknown as MLMap;
+    } else {
+      map = new maplibregl.Map({ ...comu, style: ESTILS_LLIURES[props.franja], maxPitch: 75 });
+    }
     mapRef.current = map;
     if (import.meta.env.DEV) (window as unknown as { __mapa: MLMap }).__mapa = map;
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
-    map.on("style.load", () => afegeixCapes(map, darrer.current.estat, darrer.current.franja));
-    map.on("click", "zones-torres", (e) => {
+    const Lib = (AMB_MAPBOX ? mapboxgl : maplibregl) as unknown as typeof maplibregl;
+    map.addControl(new Lib.NavigationControl({ visualizePitch: true }), "bottom-right");
+    map.on("style.load", () =>
+      afegeixCapes(map, darrer.current.estat, darrer.current.franja, darrer.current.zonaSel),
+    );
+    map.on("click", "barris-fons", (e) => {
       const id = e.features?.[0]?.properties?.id as ZoneId | undefined;
       if (id) darrer.current.onZona(id);
     });
-    map.on("mouseenter", "zones-torres", () => (map.getCanvas().style.cursor = "pointer"));
-    map.on("mouseleave", "zones-torres", () => (map.getCanvas().style.cursor = ""));
+    map.on("mouseenter", "barris-fons", () => (map.getCanvas().style.cursor = "pointer"));
+    map.on("mouseleave", "barris-fons", () => (map.getCanvas().style.cursor = ""));
 
     for (const id of ZONES) {
       const el = document.createElement("div");
       el.className = "zona-etiqueta";
       el.textContent = props.estat.zones[id].nom;
       el.onclick = () => darrer.current.onZona(id);
-      marcadors.current[id] = el;
-      new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -8] })
-        .setLngLat(props.estat.zones[id].coordenades)
-        .addTo(map);
+      etiquetes.current[id] = el;
+      new Lib.Marker({ element: el, anchor: "center" }).setLngLat(props.estat.zones[id].coordenades).addTo(map);
     }
     return () => map.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Canvi dia/nit: canviar l'estil (les capes es tornen a afegir a style.load).
+  // Canvi dia/nit.
   const franjaActual = useRef(props.franja);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || franjaActual.current === props.franja) return;
     franjaActual.current = props.franja;
-    map.setStyle(ESTILS[props.franja]);
+    if (AMB_MAPBOX) {
+      (map as unknown as mapboxgl.Map).setConfigProperty("basemap", "lightPreset", props.franja === "nit" ? "night" : "day");
+    } else {
+      map.setStyle(ESTILS_LLIURES[props.franja]); // les capes es tornen a afegir a style.load
+    }
   }, [props.franja]);
 
-  // Actualitzar torres quan canvia l'estat.
+  // Repintar barris quan canvia l'estat, la franja o la selecció.
   useEffect(() => {
-    const src = mapRef.current?.getSource("zones") as GeoJSONSource | undefined;
-    src?.setData(geojsonZones(props.estat, props.franja));
-  }, [props.estat, props.franja]);
+    const src = mapRef.current?.getSource("barris") as GeoJSONSource | undefined;
+    src?.setData(geojsonBarris(props.estat, props.franja, props.zonaSel));
+  }, [props.estat, props.franja, props.zonaSel]);
 
-  // Volar a la zona seleccionada.
+  // Xinxeta del lloc concret.
   useEffect(() => {
-    for (const [id, el] of Object.entries(marcadors.current)) el.dataset.actiu = id === props.zonaSel ? "1" : "0";
-    if (!props.zonaSel || !mapRef.current) return;
-    mapRef.current.flyTo({
-      center: props.estat.zones[props.zonaSel].coordenades,
-      zoom: 16.8,
+    const map = mapRef.current;
+    xinxeta.current?.remove();
+    xinxeta.current = null;
+    if (!map || !props.lloc) return;
+    const el = document.createElement("div");
+    el.className = "xinxeta";
+    el.innerHTML = `<span>📍</span><b>${props.lloc.nom}</b>`;
+    const Lib = (AMB_MAPBOX ? mapboxgl : maplibregl) as unknown as typeof maplibregl;
+    xinxeta.current = new Lib.Marker({ element: el, anchor: "bottom" }).setLngLat(props.lloc.coordenades).addTo(map);
+  }, [props.lloc]);
+
+  // Volar al lloc (si n'hi ha) o al centre del barri.
+  useEffect(() => {
+    for (const [id, el] of Object.entries(etiquetes.current)) el.dataset.actiu = id === props.zonaSel ? "1" : "0";
+    const map = mapRef.current;
+    if (!map || !props.zonaSel) return;
+    const desti = props.lloc?.coordenades ?? props.estat.zones[props.zonaSel].coordenades;
+    map.flyTo({
+      center: desti,
+      zoom: props.lloc ? 16.8 : 15.6,
       pitch: 62,
-      // Deixa la zona al centre de l'espai visible entre els dos panells laterals.
-      padding: { left: 360, right: 420, top: 80, bottom: 0 },
-      bearing: mapRef.current.getBearing() + 30,
+      bearing: map.getBearing() + 25,
       duration: 2200,
       essential: true,
+      // Deixa el destí al centre de l'espai visible entre els dos panells.
+      padding: { left: 360, right: 420, top: 80, bottom: 0 },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.zonaSel]);
+  }, [props.zonaSel, props.lloc]);
 
-  // El contenidor interior no pot ser `absolute`: el CSS de MapLibre li força `position: relative`.
+  // El contenidor interior no pot ser `absolute`: el CSS del mapa li força `position: relative`.
   return (
     <div className="absolute inset-0">
       <div ref={contenidor} className="h-full w-full" />

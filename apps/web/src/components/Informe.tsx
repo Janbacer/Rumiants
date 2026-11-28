@@ -31,6 +31,7 @@ export function Informe(props: {
     <div className="space-y-4">
       <div>
         <div className="text-xs uppercase tracking-wider text-slate-400">
+          {informe.proposta.lloc && `${informe.proposta.lloc.nom} · `}
           {zona.nom} · {informe.proposta.franja === "nit" ? "🌙 nit" : "☀️ dia"}
         </div>
         <h2 className="text-lg font-bold leading-tight">{informe.proposta.titol}</h2>

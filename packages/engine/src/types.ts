@@ -26,12 +26,18 @@ export const PERFILS = [
 ] as const;
 export type ProfileId = (typeof PERFILS)[number];
 
+/** Els 10 barris de Lleida que fem servir (polígons a data/barris.geo.ts). */
 export const ZONES = [
-  "ricard_vinyes",
-  "camps_elisis",
-  "sant_joan",
-  "diposit",
+  "centre_historic",
+  "universitat",
   "cappont",
+  "rambla_ferran_estacio",
+  "princep_viana_clot",
+  "pardinyes",
+  "balafia",
+  "camp_esports",
+  "mariola",
+  "instituts",
 ] as const;
 export type ZoneId = (typeof ZONES)[number];
 
@@ -66,13 +72,21 @@ export interface Perfil {
   sensibilitat: Indicadors;
 }
 
+/** Un lloc concret dins d'un barri (una plaça, un parc...). Serveix per situar la xinxeta i la càmera. */
+export interface Lloc {
+  nom: string;
+  /** [lng, lat] */
+  coordenades: [number, number];
+}
+
 export interface Zona {
   id: ZoneId;
   nom: string;
-  barri: string;
   descripcio: string;
-  /** [lng, lat] */
+  /** Centre del barri [lng, lat]. */
   coordenades: [number, number];
+  /** Contorn del barri, [lng, lat][] tancat. */
+  poligon: [number, number][];
   indicadors: Record<Franja, Indicadors>;
   /** Fins a quin punt cada perfil fa servir la zona (0–1). Pondera l'impacte a escala ciutat. */
   presencia: Record<Franja, Record<ProfileId, number>>;
@@ -107,7 +121,10 @@ export interface AccioAplicada {
 
 export interface Proposta {
   titol: string;
+  /** Barri on s'aplica: el motor calcula per barris. */
   zonaId: ZoneId;
+  /** Lloc concret dins del barri, si n'hi ha. Només afecta el mapa, no el càlcul. */
+  lloc?: Lloc;
   franja: Franja;
   accions: AccioAplicada[];
   /** Qui proposa: ciutadà, entitat, empresa, Paeria... (informatiu) */

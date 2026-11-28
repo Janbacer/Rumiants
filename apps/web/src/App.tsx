@@ -1,6 +1,7 @@
 import {
   CONSENS_MINIM_PRESENTAR,
   COST_MAXIM_PROPOSTA,
+  LLOCS,
   PERFILS_DATA,
   SITUACIONS,
   ZONES_DATA,
@@ -12,6 +13,7 @@ import {
   type EstatCiutat,
   type Franja,
   type InformeSimulacio,
+  type Lloc,
   type Proposta,
   type ZoneId,
 } from "@mangala/engine";
@@ -19,7 +21,27 @@ import { useMemo, useRef, useState } from "react";
 import { api, type Interpretacio, type Mediacio, type Reaccio } from "./api";
 import { signe } from "./colors";
 import { Informe } from "./components/Informe";
-import { Mapa } from "./components/Mapa";
+import { MAPBOX_TOKEN, Mapa } from "./components/Mapa";
+
+/**
+ * On és el lloc que esmenta la proposta. Primer els llocs coneguts; si no hi és,
+ * el busquem amb el geocodificador de Mapbox dins dels límits de Lleida.
+ */
+async function resolLloc(r: Interpretacio): Promise<Lloc | undefined> {
+  const conegut = r.llocId ? LLOCS[r.llocId] : undefined;
+  if (conegut) return { nom: conegut.nom, coordenades: conegut.coordenades };
+  if (!r.llocNom || !MAPBOX_TOKEN) return undefined;
+  try {
+    const url =
+      "https://api.mapbox.com/search/geocode/v6/forward?limit=1&language=ca&bbox=0.58,41.585,0.665,41.648" +
+      `&q=${encodeURIComponent(`${r.llocNom}, Lleida`)}&access_token=${MAPBOX_TOKEN}`;
+    const d = (await fetch(url).then((x) => x.json())) as { features?: { geometry: { coordinates: [number, number] } }[] };
+    const c = d.features?.[0]?.geometry.coordinates;
+    return c ? { nom: r.llocNom, coordenades: c } : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 type Mode = "apren" | "proposa";
 /**
@@ -97,6 +119,7 @@ export default function App() {
         provaProposta({
           titol: r.titol,
           zonaId: r.zonaId,
+          lloc: await resolLloc(r),
           franja: r.franja,
           accions: r.accions.map((a) => ({ accioId: a.accioId, intensitat: a.intensitat })),
           proposant: "ciutadania",
@@ -163,7 +186,7 @@ export default function App() {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <Mapa estat={estat} franja={franja} zonaSel={zonaSel} onZona={setZonaSel} />
+      <Mapa estat={estat} franja={franja} zonaSel={zonaSel} lloc={proposta?.lloc ?? null} onZona={setZonaSel} />
 
       {/* Barra superior */}
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-4">
@@ -213,7 +236,7 @@ export default function App() {
             {SITUACIONS.map((s) => (
               <div key={s.id} className="rounded-xl border border-slate-800 p-3">
                 <div className="text-xs text-slate-400">
-                  {ZONES_DATA[s.zonaId].nom} · {s.franja === "nit" ? "🌙" : "☀️"}
+                  {s.lloc.nom} · {ZONES_DATA[s.zonaId].nom} · {s.franja === "nit" ? "🌙" : "☀️"}
                 </div>
                 <div className="font-semibold">{s.titol}</div>
                 <p className="mt-1 text-sm text-slate-300">{s.context}</p>
@@ -242,7 +265,7 @@ export default function App() {
               </p>
               {zonaSel && (
                 <div className="text-xs text-slate-400">
-                  Zona seleccionada: <b>{ZONES_DATA[zonaSel].nom}</b>
+                  Barri seleccionat: <b>{ZONES_DATA[zonaSel].nom}</b>
                 </div>
               )}
               <textarea

@@ -1,93 +1,124 @@
-import type { Zona, ZoneId } from "../types";
+import type { Franja, Lloc, ProfileId, Zona, ZoneId } from "../types";
+import { BARRIS_GEO } from "./barris.geo";
 
 /**
- * Zones de Lleida. Coordenades verificades amb OpenStreetMap (Nominatim).
+ * Els 10 barris de Lleida. Polígons de l'Emma (data/barris.geo.ts).
  *
  * ⚠️ Els valors dels indicadors i de presència són SIMULATS i plausibles,
- * no dades oficials. Si trobem dades obertes de la Paeria (incidències,
- * padró per barris...), s'han de substituir aquí i dir-ho a la demo.
+ * no dades oficials. En la versió real sortirien de l'onboarding i de les
+ * queixes i valoracions dels ciutadans.
  */
+type Ind = [soroll: number, neteja: number, seguretat: number, activitat: number, accessibilitat: number, comerc: number];
+type Pres = [gentGran: number, joves: number, comerciants: number, donesNit: number, families: number, mobilitat: number];
+
+const ind = ([soroll, neteja, seguretat, activitat, accessibilitat, comerc]: Ind) => ({
+  soroll, neteja, seguretat, activitat, accessibilitat, comerc,
+});
+const pres = ([gent_gran, joves, comerciants, dones_nit, families, mobilitat_reduida]: Pres): Record<ProfileId, number> => ({
+  gent_gran, joves, comerciants, dones_nit, families, mobilitat_reduida,
+});
+
+function barri(
+  id: ZoneId,
+  descripcio: string,
+  dades: { dia: Ind; nit: Ind },
+  presencia: { dia: Pres; nit: Pres },
+  zonaDesplacament: ZoneId,
+): Zona {
+  const geo = BARRIS_GEO[id];
+  return {
+    id,
+    nom: geo.nom,
+    descripcio,
+    coordenades: [geo.centre[0], geo.centre[1]],
+    poligon: geo.poligon.map(([x, y]) => [x, y] as [number, number]),
+    indicadors: { dia: ind(dades.dia), nit: ind(dades.nit) } as Record<Franja, ReturnType<typeof ind>>,
+    presencia: { dia: pres(presencia.dia), nit: pres(presencia.nit) },
+    zonaDesplacament,
+  };
+}
+
+//                         soroll neteja segur activ access comerç
 export const ZONES_DATA: Record<ZoneId, Zona> = {
-  ricard_vinyes: {
-    id: "ricard_vinyes",
-    nom: "Plaça de Ricard Vinyes",
-    barri: "Zona Alta",
-    descripcio: "Plaça residencial amb moltes terrasses. Molta vida nocturna els caps de setmana.",
-    coordenades: [0.6191, 41.619],
-    indicadors: {
-      dia: { soroll: 45, neteja: 60, seguretat: 70, activitat: 65, accessibilitat: 60, comerc: 70 },
-      nit: { soroll: 75, neteja: 45, seguretat: 55, activitat: 80, accessibilitat: 55, comerc: 75 },
-    },
-    presencia: {
-      dia: { gent_gran: 0.7, joves: 0.4, comerciants: 0.8, dones_nit: 0.4, families: 0.6, mobilitat_reduida: 0.4 },
-      nit: { gent_gran: 0.5, joves: 0.9, comerciants: 0.7, dones_nit: 0.7, families: 0.2, mobilitat_reduida: 0.2 },
-    },
-    zonaDesplacament: "camps_elisis",
-  },
-  camps_elisis: {
-    id: "camps_elisis",
-    nom: "Camps Elisis",
-    barri: "Cappont",
-    descripcio: "El gran parc de la ciutat. Famílies de dia; trobades de joves i poca llum de nit.",
-    coordenades: [0.6303, 41.6135],
-    indicadors: {
-      dia: { soroll: 30, neteja: 55, seguretat: 60, activitat: 50, accessibilitat: 55, comerc: 20 },
-      nit: { soroll: 60, neteja: 30, seguretat: 35, activitat: 55, accessibilitat: 40, comerc: 10 },
-    },
-    presencia: {
-      dia: { gent_gran: 0.6, joves: 0.5, comerciants: 0.1, dones_nit: 0.4, families: 0.8, mobilitat_reduida: 0.4 },
-      nit: { gent_gran: 0.1, joves: 0.9, comerciants: 0.05, dones_nit: 0.5, families: 0.05, mobilitat_reduida: 0.1 },
-    },
-    zonaDesplacament: "cappont",
-  },
-  sant_joan: {
-    id: "sant_joan",
-    nom: "Plaça de Sant Joan",
-    barri: "Centre / Eix Comercial",
-    descripcio: "Cor de l'Eix Comercial. Molt de pas de dia, buida de nit quan tanquen les botigues.",
-    coordenades: [0.6276, 41.6158],
-    indicadors: {
-      dia: { soroll: 55, neteja: 60, seguretat: 70, activitat: 75, accessibilitat: 50, comerc: 80 },
-      nit: { soroll: 40, neteja: 50, seguretat: 45, activitat: 35, accessibilitat: 50, comerc: 30 },
-    },
-    presencia: {
-      dia: { gent_gran: 0.7, joves: 0.5, comerciants: 1.0, dones_nit: 0.5, families: 0.6, mobilitat_reduida: 0.5 },
-      nit: { gent_gran: 0.2, joves: 0.5, comerciants: 0.3, dones_nit: 0.6, families: 0.1, mobilitat_reduida: 0.1 },
-    },
-    zonaDesplacament: "diposit",
-  },
-  diposit: {
-    id: "diposit",
-    nom: "Plaça del Dipòsit",
-    barri: "Centre Històric",
-    descripcio: "Barri amb carrers estrets i costeruts, població envellida i comerç en retrocés.",
-    coordenades: [0.6224, 41.6163],
-    indicadors: {
-      dia: { soroll: 40, neteja: 40, seguretat: 45, activitat: 40, accessibilitat: 30, comerc: 35 },
-      nit: { soroll: 45, neteja: 35, seguretat: 30, activitat: 30, accessibilitat: 30, comerc: 20 },
-    },
-    presencia: {
-      dia: { gent_gran: 0.9, joves: 0.3, comerciants: 0.5, dones_nit: 0.5, families: 0.5, mobilitat_reduida: 0.4 },
-      nit: { gent_gran: 0.6, joves: 0.3, comerciants: 0.2, dones_nit: 0.6, families: 0.2, mobilitat_reduida: 0.2 },
-    },
-    zonaDesplacament: "sant_joan",
-  },
-  cappont: {
-    id: "cappont",
-    nom: "Campus de Cappont",
-    barri: "Cappont",
-    descripcio: "Campus universitari. Ple de dia en període lectiu; carrers buits de nit.",
-    coordenades: [0.624, 41.6078],
-    indicadors: {
-      dia: { soroll: 45, neteja: 65, seguretat: 65, activitat: 70, accessibilitat: 70, comerc: 45 },
-      nit: { soroll: 40, neteja: 55, seguretat: 40, activitat: 35, accessibilitat: 65, comerc: 25 },
-    },
-    presencia: {
-      dia: { gent_gran: 0.3, joves: 1.0, comerciants: 0.3, dones_nit: 0.5, families: 0.4, mobilitat_reduida: 0.3 },
-      nit: { gent_gran: 0.2, joves: 0.7, comerciants: 0.1, dones_nit: 0.6, families: 0.1, mobilitat_reduida: 0.1 },
-    },
-    zonaDesplacament: "camps_elisis",
-  },
+  centre_historic: barri(
+    "centre_historic",
+    "Seu Vella, Eix Comercial i Plaça del Dipòsit. Molt comerç de dia; carrers estrets, costeruts i població envellida.",
+    { dia: [55, 45, 50, 65, 35, 70], nit: [55, 35, 35, 45, 35, 30] },
+    { dia: [0.8, 0.5, 1.0, 0.5, 0.5, 0.5], nit: [0.6, 0.6, 0.3, 0.7, 0.2, 0.2] },
+    "rambla_ferran_estacio",
+  ),
+  universitat: barri(
+    "universitat",
+    "Plaça de Ricard Vinyes i rodalia: terrasses, comerç i molt pas d'estudiants. Molta vida nocturna els caps de setmana.",
+    { dia: [45, 60, 70, 65, 60, 70], nit: [75, 45, 55, 80, 55, 75] },
+    { dia: [0.7, 0.5, 0.8, 0.4, 0.6, 0.4], nit: [0.5, 0.9, 0.7, 0.7, 0.2, 0.2] },
+    "cappont",
+  ),
+  cappont: barri(
+    "cappont",
+    "Campus universitari i Camps Elisis vora el Segre. Famílies de dia; trobades de joves i poca llum de nit.",
+    { dia: [40, 60, 62, 60, 60, 35], nit: [55, 35, 38, 50, 50, 15] },
+    { dia: [0.4, 1.0, 0.2, 0.5, 0.7, 0.4], nit: [0.1, 0.9, 0.05, 0.5, 0.05, 0.1] },
+    "universitat",
+  ),
+  rambla_ferran_estacio: barri(
+    "rambla_ferran_estacio",
+    "Eix de l'estació i la Rambla Ferran. Molt trànsit de dia; carrers buits i poc il·luminats de nit.",
+    { dia: [65, 50, 55, 60, 55, 55], nit: [45, 40, 35, 30, 50, 25] },
+    { dia: [0.5, 0.5, 0.6, 0.6, 0.4, 0.5], nit: [0.2, 0.4, 0.2, 0.7, 0.1, 0.2] },
+    "centre_historic",
+  ),
+  princep_viana_clot: barri(
+    "princep_viana_clot",
+    "Barri residencial i comercial amb activitat constant al llarg del dia.",
+    { dia: [50, 55, 62, 60, 55, 65], nit: [40, 50, 50, 40, 55, 35] },
+    { dia: [0.7, 0.4, 0.7, 0.5, 0.7, 0.5], nit: [0.6, 0.4, 0.3, 0.5, 0.4, 0.3] },
+    "pardinyes",
+  ),
+  pardinyes: barri(
+    "pardinyes",
+    "Zona residencial amb parcs urbans i molta vida de família.",
+    { dia: [35, 65, 70, 45, 65, 40], nit: [30, 60, 58, 30, 60, 20] },
+    { dia: [0.7, 0.4, 0.3, 0.4, 0.9, 0.5], nit: [0.7, 0.4, 0.1, 0.4, 0.6, 0.4] },
+    "balafia",
+  ),
+  balafia: barri(
+    "balafia",
+    "Barri residencial familiar amb convivència estable i poc comerç.",
+    { dia: [35, 60, 65, 40, 60, 35], nit: [30, 55, 55, 25, 55, 20] },
+    { dia: [0.7, 0.4, 0.3, 0.4, 0.8, 0.5], nit: [0.7, 0.4, 0.1, 0.4, 0.6, 0.4] },
+    "pardinyes",
+  ),
+  camp_esports: barri(
+    "camp_esports",
+    "Camp d'Esports i Joc de la Bola: zona esportiva i residencial amb pics d'afluència els dies de partit.",
+    { dia: [45, 60, 65, 55, 60, 40], nit: [40, 55, 55, 35, 55, 25] },
+    { dia: [0.5, 0.6, 0.3, 0.4, 0.7, 0.4], nit: [0.4, 0.5, 0.1, 0.4, 0.3, 0.2] },
+    "mariola",
+  ),
+  mariola: barri(
+    "mariola",
+    "Barri amb prioritat d'intervenció social: cal millorar la il·luminació i l'espai públic.",
+    { dia: [45, 40, 40, 45, 40, 35], nit: [45, 35, 25, 35, 40, 20] },
+    { dia: [0.6, 0.6, 0.4, 0.6, 0.8, 0.4], nit: [0.5, 0.6, 0.2, 0.7, 0.4, 0.2] },
+    "instituts",
+  ),
+  instituts: barri(
+    "instituts",
+    "Zona educativa i residencial tranquil·la; el moviment es concentra en horari escolar.",
+    { dia: [40, 60, 65, 55, 60, 40], nit: [30, 55, 50, 25, 55, 20] },
+    { dia: [0.5, 0.8, 0.3, 0.5, 0.8, 0.4], nit: [0.5, 0.4, 0.1, 0.5, 0.5, 0.3] },
+    "mariola",
+  ),
+};
+
+/** Llocs concrets coneguts (coordenades d'OpenStreetMap). La IA els pot citar a les propostes. */
+export const LLOCS: Record<string, Lloc & { zonaId: ZoneId }> = {
+  ricard_vinyes: { nom: "Plaça de Ricard Vinyes", coordenades: [0.6191, 41.619], zonaId: "universitat" },
+  camps_elisis: { nom: "Camps Elisis", coordenades: [0.6303, 41.6135], zonaId: "cappont" },
+  sant_joan: { nom: "Plaça de Sant Joan", coordenades: [0.6276, 41.6158], zonaId: "centre_historic" },
+  diposit: { nom: "Plaça del Dipòsit", coordenades: [0.6224, 41.6163], zonaId: "centre_historic" },
+  campus_cappont: { nom: "Campus de Cappont", coordenades: [0.624, 41.6078], zonaId: "cappont" },
 };
 
 /** Punt de càmera inicial: la Seu Vella. */

@@ -1,6 +1,7 @@
 import {
   ACCIONS,
   INDICADOR_DEFS,
+  LLOCS,
   PERFILS,
   PERFILS_DATA,
   ZONES_DATA,
@@ -16,7 +17,11 @@ const CATALEG = ACCIONS.map(
 ).join("\n");
 
 const ZONES = Object.values(ZONES_DATA)
-  .map((z) => `- ${z.id}: ${z.nom} (${z.barri}). ${z.descripcio}`)
+  .map((z) => `- ${z.id}: ${z.nom}. ${z.descripcio}`)
+  .join("\n");
+
+const LLOCS_TXT = Object.entries(LLOCS)
+  .map(([id, l]) => `- ${id}: ${l.nom} (barri ${l.zonaId})`)
   .join("\n");
 
 const PERFILS_TXT = PERFILS.map((id) => {
@@ -29,8 +34,11 @@ La idea central: conviure vol dir prendre decisions en una ciutat compartida per
 
 Un motor de simulació determinista calcula els efectes numèrics. Tu NO inventes números: treballes amb el catàleg d'accions i amb els resultats que et passa el motor.
 
-Zones de Lleida disponibles:
+Barris de Lleida (el motor calcula per barris):
 ${ZONES}
+
+Llocs concrets coneguts:
+${LLOCS_TXT}
 
 Catàleg d'accions del motor:
 ${CATALEG}
@@ -47,7 +55,8 @@ La teva tasca: una persona (ciutadana, entitat o empresa) escriu una proposta pe
 Regles:
 - Tria NOMÉS accions del catàleg que representin de debò el que demana la proposta. Si una part no hi encaixa, digues-ho a "suposits" en lloc de forçar-la.
 - La intensitat va de 0.5 (versió petita o puntual) a 1.5 (versió gran o permanent). 1 és la versió estàndard.
-- Si no s'indica zona, tria la més adequada de la llista i explica-ho a "suposits".
+- "zonaId" és el barri on passa la proposta. Si no s'indica, tria el més adequat i explica-ho a "suposits".
+- Si la proposta esmenta un lloc concret, posa'l a "llocId" si és a la llista de llocs coneguts; si no hi és, deixa "llocId" a null i escriu el nom del lloc a "llocNom" (per exemple "Parc de la Mitjana"). Si no esmenta cap lloc concret, tots dos a null.
 - "franja": "nit" si la proposta passa principalment de nit; si no, "dia".
 - Si la proposta no és competència d'un ajuntament, és il·legal, discriminatòria o no és simulable, posa "dins_competencia": false, explica el motiu amb respecte i deixa "accions" buit.
 - El títol ha de ser curt (màxim 8 paraules).`;
@@ -76,6 +85,7 @@ Regles:
 
 export function descriuInforme(inf: InformeSimulacio): string {
   const z = ZONES_DATA[inf.proposta.zonaId];
+  const lloc = inf.proposta.lloc ? `${inf.proposta.lloc.nom}, ` : "";
   const accions = inf.proposta.accions.map((a) => `${a.accioId} (intensitat ${a.intensitat})`).join(", ");
   const indicadors = Object.entries(inf.deltaIndicadors)
     .map(([k, v]) => `${INDICADOR_DEFS[k]?.nom ?? k}: ${v > 0 ? "+" : ""}${v}`)
@@ -90,7 +100,7 @@ export function descriuInforme(inf: InformeSimulacio): string {
     })
     .join("\n");
   return `Proposta: "${inf.proposta.titol}"
-Zona: ${z.nom} (${inf.proposta.franja})
+Lloc: ${lloc}barri ${z.nom} (${inf.proposta.franja})
 Accions: ${accions || "cap"}
 Canvis als indicadors: ${indicadors || "cap"}
 Cost: ${inf.cost} k€

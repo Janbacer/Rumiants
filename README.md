@@ -20,6 +20,7 @@ curl localhost:8787/api/salut   # diu quin proveïdor d'IA i si hi ha veus
 - **Gemini** (per defecte): clau gratuïta a https://aistudio.google.com/apikey
 - **ElevenLabs**: clau a elevenlabs.io → Developers → API Keys
 - **Claude** (opcional): `IA_PROVEIDOR=claude` + `ANTHROPIC_API_KEY`
+- **Mapbox** (opcional): `MAPBOX_TOKEN` (clau pública `pk.`). Sense clau, mapa gratuït amb MapLibre.
 
 Sense claus, el mode **Aprèn** funciona sencer (el motor és local). La interpretació, les frases dels perfils, la mediació i les veus necessiten les claus o respostes desades a `apps/server/cache/`.
 
@@ -45,14 +46,14 @@ Així cada número de la pantalla es pot explicar i la demo és reproduïble.
 
 - **6 indicadors** (0–100): soroll, neteja, seguretat percebuda, vida i activitat, accessibilitat, activitat econòmica.
 - **6 perfils** amb persona i matisos (Rosa, Pau, Jordi, Laia, Marta, Àlex). Cada perfil té una sensibilitat a cada indicador entre −1 i 1.
-- **5 zones** reals (coordenades d'OSM), cadascuna amb indicadors de dia i de nit i la presència de cada perfil.
+- **10 barris** de Lleida (polígons de l'Emma), cadascun amb indicadors de dia i de nit i la presència de cada perfil. Les propostes poden tenir a més un **lloc concret** dins del barri (xinxeta al mapa); el càlcul es fa per barris.
 - **15 accions** al catàleg (`packages/engine/src/data/accions.ts`). Ampliar el catàleg enriqueix el joc sense tocar el motor.
 - **Satisfacció** = `50 + 50·tanh(2·x/50)`, amb `x` = mitjana ponderada per sensibilitat de (indicador − 50) + efectes directes.
 - **Aversió a la pèrdua** (Kahneman i Tversky): en la reacció a una proposta, les pèrdues pesen ×2. La satisfacció a escala ciutat és l'objectiva.
 - **Acceptació**: un perfil accepta si la pèrdua percebuda no supera 3 punts. **Consens** = % ponderat per presència a la zona.
 - **Equitat**: 100 − (millor perfil − pitjor perfil) a escala ciutat.
 - **Efectes retardats**: tancar terrasses desplaça part de l'activitat a una altra zona el torn següent.
-- **Mapa**: cada zona és una torre. Color = satisfacció mitjana; alçada = conflicte (distància entre el perfil més i menys satisfet).
+- **Mapa**: cada barri es pinta amb la satisfacció mitjana (vermell → groc → verd); el gruix de la vora és el conflicte entre perfils.
 
 ⚠️ Els valors inicials dels indicadors són **simulats i plausibles**, no dades oficials. Si trobem dades obertes de la Paeria, es substitueixen a `zones.ts`.
 

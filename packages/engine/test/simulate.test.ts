@@ -13,7 +13,7 @@ import {
 
 const concertNit: Proposta = {
   titol: "Concert a Ricard Vinyes",
-  zonaId: "ricard_vinyes",
+  zonaId: "universitat",
   franja: "nit",
   accions: [{ accioId: "concert", intensitat: 1 }],
 };
@@ -73,7 +73,7 @@ describe("motor de convivència", () => {
     const { estat: e1, informe } = simula(e0, SITUACIONS[0]!.opcions[0]!);
     expect(informe.efectesRetardats).toHaveLength(1);
     const desti = informe.efectesRetardats[0]!.zonaId;
-    expect(desti).toBe("camps_elisis");
+    expect(desti).toBe("cappont");
 
     const sorollAbans = e1.zones[desti].indicadors.nit.soroll;
     const { estat: e2, aplicats } = avancaTorn(e1);
@@ -105,7 +105,7 @@ describe("motor de convivència", () => {
     // Als Camps Elisis de nit la Laia parteix d'una seguretat baixa; si millora, ha d'acceptar.
     const { impactes } = simula(estatInicial(), {
       titol: "Llum",
-      zonaId: "camps_elisis",
+      zonaId: "cappont",
       franja: "nit",
       accions: [{ accioId: "il_luminacio", intensitat: 1 }],
     }).informe;
@@ -164,7 +164,7 @@ describe("presentar a la Paeria", () => {
     const e = estatInicial();
     const { informe } = simula(e, {
       titol: "Llum als camins",
-      zonaId: "camps_elisis",
+      zonaId: "cappont",
       franja: "nit",
       accions: [{ accioId: "il_luminacio", intensitat: 1 }],
     });
@@ -177,7 +177,7 @@ describe("presentar a la Paeria", () => {
     const e = estatInicial();
     const { informe } = simula(e, {
       titol: "Tot alhora",
-      zonaId: "diposit",
+      zonaId: "centre_historic",
       franja: "dia",
       accions: [
         { accioId: "pacificar_transit", intensitat: 1.5 },
@@ -185,5 +185,34 @@ describe("presentar a la Paeria", () => {
       ],
     });
     expect(avaluaPresentacio(e, informe).costOk).toBe(false);
+  });
+});
+
+describe("barris", () => {
+  const dins = ([x, y]: [number, number], pol: [number, number][]) => {
+    let c = false;
+    for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) {
+      const [xi, yi] = pol[i]!;
+      const [xj, yj] = pol[j]!;
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+
+  it("cada lloc conegut és dins del seu barri", async () => {
+    const { LLOCS, ZONES_DATA } = await import("../src");
+    for (const l of Object.values(LLOCS)) {
+      expect(dins(l.coordenades, ZONES_DATA[l.zonaId].poligon), l.nom).toBe(true);
+    }
+  });
+
+  it("cada barri té polígon tancat i el desplaçament apunta a un altre barri", () => {
+    const e = estatInicial();
+    for (const z of ZONES) {
+      const p = e.zones[z].poligon;
+      expect(p.length).toBeGreaterThan(3);
+      expect(p[0]).toEqual(p[p.length - 1]);
+      expect(e.zones[z].zonaDesplacament).not.toBe(z);
+    }
   });
 });

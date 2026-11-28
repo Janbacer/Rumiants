@@ -7,6 +7,8 @@ export interface Interpretacio {
   motiu_si_no: string | null;
   titol: string;
   zonaId: ZoneId;
+  llocId: string | null;
+  llocNom: string | null;
   franja: Franja;
   accions: { accioId: string; intensitat: number; justificacio: string }[];
   suposits: string[];

@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { ACCIONS, FRANGES, PERFILS, ZONES, type InformeSimulacio } from "@mangala/engine";
+import { ACCIONS, FRANGES, LLOCS, PERFILS, ZONES, type InformeSimulacio } from "@mangala/engine";
 import { Hono } from "hono";
 import { z } from "zod/v4";
 import { ErrorIA, MODEL, MODEL_RAPID, PROVEIDOR, demanaJSON } from "./llm";
@@ -7,12 +7,15 @@ import { SYSTEM_INTERPRETA, SYSTEM_MEDIA, SYSTEM_VEUS, descriuInforme } from "./
 import { VEUS, generaVeu } from "./veus";
 
 const accioIds = ACCIONS.map((a) => a.id) as [string, ...string[]];
+const llocIds = Object.keys(LLOCS) as [string, ...string[]];
 
 const SchemaInterpretacio = z.object({
   dins_competencia: z.boolean(),
   motiu_si_no: z.string().nullable(),
   titol: z.string(),
   zonaId: z.enum(ZONES),
+  llocId: z.enum(llocIds).nullable(),
+  llocNom: z.string().nullable(),
   franja: z.enum(FRANGES),
   accions: z.array(
     z.object({
@@ -88,7 +91,7 @@ app.post("/api/interpreta", async (c) => {
   const body = z
     .object({ text: z.string().min(3).max(2000), zonaId: z.enum(ZONES).optional() })
     .parse(await c.req.json());
-  const pista = body.zonaId ? `\n(La persona té seleccionada la zona ${body.zonaId} al mapa.)` : "";
+  const pista = body.zonaId ? `\n(La persona té seleccionat el barri ${body.zonaId} al mapa.)` : "";
   const { data, font } = await demanaJSON({
     nom: "interpreta",
     schema: SchemaInterpretacio,
