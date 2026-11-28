@@ -138,7 +138,7 @@ export const BARRIS_GEO = {
     ]
   },
   "centre_historic": {
-    "nom": "Centre històric",
+    "nom": "Centre Històric",
     "centre": [
       0.62425,
       41.61667
@@ -592,7 +592,7 @@ export const BARRIS_GEO = {
     ]
   },
   "camp_esports": {
-    "nom": "Camp d'Esports Joc de la Bola",
+    "nom": "Camp d'Esports",
     "centre": [
       0.61333,
       41.62039

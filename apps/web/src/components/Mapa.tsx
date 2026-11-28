@@ -64,6 +64,9 @@ function geojsonBarris(estat: EstatCiutat, franja: Franja, sel: ZoneId | null, v
 function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja, sel: ZoneId | null, vista: VistaMapa) {
   // Amb Mapbox Standard, "slot: middle" posa els barris sota els edificis 3D i les etiquetes.
   const slot = AMB_MAPBOX ? { slot: "middle" } : {};
+  // Amb la llum de nit de Mapbox, les capes s'enfosqueixen; "emissive" fa que els colors brillin igual.
+  const brillaFons = AMB_MAPBOX ? { "fill-emissive-strength": 1 } : {};
+  const brillaVora = AMB_MAPBOX ? { "line-emissive-strength": 1 } : {};
   if (!AMB_MAPBOX && !map.getLayer("edificis-3d")) {
     const primeraEtiqueta = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
     map.addLayer(
@@ -92,7 +95,8 @@ function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja, sel: ZoneI
     ...slot,
     paint: {
       "fill-color": ["get", "color"],
-      "fill-opacity": ["case", ["==", ["get", "sel"], 1], 0.62, 0.45],
+      "fill-opacity": ["case", ["==", ["get", "sel"], 1], 0.6, 0.42],
+      ...brillaFons,
     },
   } as maplibregl.FillLayerSpecification);
   map.addLayer({
@@ -104,6 +108,7 @@ function afegeixCapes(map: MLMap, estat: EstatCiutat, franja: Franja, sel: ZoneI
       "line-color": ["case", ["==", ["get", "sel"], 1], "#ffffff", ["get", "color"]],
       "line-width": ["case", ["==", ["get", "sel"], 1], 4, 1.5],
       "line-opacity": 0.9,
+      ...brillaVora,
     },
   } as maplibregl.LineLayerSpecification);
 }
@@ -122,7 +127,6 @@ export function Mapa(props: {
   const mapRef = useRef<MLMap | null>(null);
   const etiquetes = useRef<Record<string, HTMLDivElement>>({});
   const xinxeta = useRef<maplibregl.Marker | null>(null);
-  const marquesAlertes = useRef<maplibregl.Marker[]>([]);
   const darrer = useRef(props);
   darrer.current = props;
 
@@ -142,6 +146,9 @@ export function Mapa(props: {
       const mb = new mapboxgl.Map({ ...comu, style: "mapbox://styles/mapbox/standard", antialias: true });
       mb.on("style.load", () => {
         mb.setConfigProperty("basemap", "lightPreset", props.franja === "nit" ? "night" : "day");
+        // Treiem botigues, restaurants i transport: competeixen amb la informació dels barris.
+        mb.setConfigProperty("basemap", "showPointOfInterestLabels", false);
+        mb.setConfigProperty("basemap", "showTransitLabels", false);
       });
       // Mapbox i MapLibre comparteixen l'API que fem servir aquí.
       map = mb as unknown as MLMap;
@@ -165,7 +172,9 @@ export function Mapa(props: {
     for (const id of ZONES) {
       const el = document.createElement("div");
       el.className = "zona-etiqueta";
-      el.textContent = props.estat.zones[id].nom;
+      const nom = document.createElement("span");
+      nom.textContent = props.estat.zones[id].nom;
+      el.appendChild(nom);
       el.onclick = () => darrer.current.onZona(id);
       etiquetes.current[id] = el;
       new Lib.Marker({ element: el, anchor: "center" }).setLngLat(props.estat.zones[id].coordenades).addTo(map);
@@ -206,28 +215,22 @@ export function Mapa(props: {
     xinxeta.current = new Lib.Marker({ element: el, anchor: "bottom" }).setLngLat(props.lloc.coordenades).addTo(map);
   }, [props.lloc]);
 
-  // Alertes: on el motor detecta malestar o conflicte. Es mouen amb la ciutat.
+  // Alertes: van dins l'etiqueta del barri (no se solapen amb res). Es mouen amb la ciutat.
   useEffect(() => {
-    const map = mapRef.current;
-    for (const m of marquesAlertes.current) m.remove();
-    marquesAlertes.current = [];
-    if (!map) return;
-    const Lib = (AMB_MAPBOX ? mapboxgl : maplibregl) as unknown as typeof maplibregl;
-    for (const a of props.alertes) {
-      const el = document.createElement("button");
-      el.className = `alerta alerta-${a.tipus}`;
-      el.title = "Obre la situació";
-      el.innerHTML = `<span class="pols"></span>${a.franja === "nit" ? "🌙" : "☀️"} ${PERFILS_DATA[a.perfilId].persona.nom}`;
-      el.onclick = (e) => {
-        e.stopPropagation();
-        darrer.current.onAlerta(a);
-      };
-      const [lng, lat] = a.lloc?.coordenades ?? props.estat.zones[a.zonaId].coordenades;
-      // Una mica per sobre del nom del barri perquè no s'hi solapi.
-      const pos: [number, number] = a.lloc ? [lng, lat] : [lng, lat + 0.0015];
-      marquesAlertes.current.push(new Lib.Marker({ element: el, anchor: "bottom" }).setLngLat(pos).addTo(map));
+    for (const [id, el] of Object.entries(etiquetes.current)) {
+      el.querySelectorAll(".alerta").forEach((x) => x.remove());
+      for (const a of props.alertes.filter((x) => x.zonaId === id)) {
+        const b = document.createElement("button");
+        b.className = `alerta alerta-${a.tipus}`;
+        b.title = "Obre la situació";
+        b.innerHTML = `<span class="pols"></span>${a.franja === "nit" ? "🌙" : "☀️"} ${PERFILS_DATA[a.perfilId].persona.nom}`;
+        b.onclick = (e) => {
+          e.stopPropagation();
+          darrer.current.onAlerta(a);
+        };
+        el.appendChild(b);
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.alertes]);
 
   // Volar al lloc (si n'hi ha) o al centre del barri.
