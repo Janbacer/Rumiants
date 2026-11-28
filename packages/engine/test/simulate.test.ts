@@ -147,3 +147,43 @@ describe("mediació", () => {
     expect(aplicaCanvis(p, [{ tipus: "treure", accioId: "concert" }]).accions).toHaveLength(1);
   });
 });
+
+describe("presentar a la Paeria", () => {
+  it("tancar terrasses no té prou suport i diu a qui cal convèncer", async () => {
+    const { avaluaPresentacio } = await import("../src");
+    const e = estatInicial();
+    const { informe } = simula(e, SITUACIONS[0]!.opcions[0]!);
+    const p = avaluaPresentacio(e, informe);
+    expect(p.presentable).toBe(false);
+    expect(p.consensOk).toBe(false);
+    expect(p.faltaConvencer[0]).toBe("joves");
+  });
+
+  it("una proposta amb prou consens i cost assumible es pot presentar", async () => {
+    const { avaluaPresentacio } = await import("../src");
+    const e = estatInicial();
+    const { informe } = simula(e, {
+      titol: "Llum als camins",
+      zonaId: "camps_elisis",
+      franja: "nit",
+      accions: [{ accioId: "il_luminacio", intensitat: 1 }],
+    });
+    const p = avaluaPresentacio(e, informe);
+    expect(p).toMatchObject({ presentable: true, consensOk: true, costOk: true });
+  });
+
+  it("una proposta massa cara no es pot presentar", async () => {
+    const { avaluaPresentacio } = await import("../src");
+    const e = estatInicial();
+    const { informe } = simula(e, {
+      titol: "Tot alhora",
+      zonaId: "diposit",
+      franja: "dia",
+      accions: [
+        { accioId: "pacificar_transit", intensitat: 1.5 },
+        { accioId: "espai_joves", intensitat: 1.5 },
+      ],
+    });
+    expect(avaluaPresentacio(e, informe).costOk).toBe(false);
+  });
+});

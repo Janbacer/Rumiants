@@ -305,3 +305,31 @@ export function aplicaCanvis(proposta: Proposta, canvis: CanviProposta[]): Propo
   }
   return { ...proposta, accions };
 }
+
+/** Suport mínim del veïnat (consens ponderat) per poder presentar una proposta ciutadana. */
+export const CONSENS_MINIM_PRESENTAR = 60;
+/** Cost màxim d'una proposta ciutadana (k€). Per sobre, la Paeria no la pot assumir. */
+export const COST_MAXIM_PROPOSTA = 150;
+
+export interface Presentabilitat {
+  presentable: boolean;
+  consensOk: boolean;
+  costOk: boolean;
+  /** Perfils que no l'accepten, del més present al menys present a la zona. */
+  faltaConvencer: ProfileId[];
+}
+
+/**
+ * Una proposta ciutadana no s'aprova al joc: s'ha de fer prou bona per
+ * presentar-la a la Paeria, que és qui decideix.
+ */
+export function avaluaPresentacio(estat: EstatCiutat, informe: InformeSimulacio): Presentabilitat {
+  const presencia = estat.zones[informe.proposta.zonaId].presencia[informe.proposta.franja];
+  const consensOk = informe.consens >= CONSENS_MINIM_PRESENTAR;
+  const costOk = informe.cost <= COST_MAXIM_PROPOSTA;
+  const faltaConvencer = informe.impactes
+    .filter((i) => !i.accepta)
+    .sort((a, b) => presencia[b.perfilId] - presencia[a.perfilId])
+    .map((i) => i.perfilId);
+  return { presentable: consensOk && costOk && informe.proposta.accions.length > 0, consensOk, costOk, faltaConvencer };
+}

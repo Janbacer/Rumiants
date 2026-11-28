@@ -1,7 +1,11 @@
 import {
+  CONSENS_MINIM_PRESENTAR,
+  COST_MAXIM_PROPOSTA,
+  PERFILS_DATA,
   SITUACIONS,
   ZONES_DATA,
   aplicaCanvis,
+  avaluaPresentacio,
   avancaTorn,
   estatInicial,
   simula,
@@ -18,6 +22,17 @@ import { Informe } from "./components/Informe";
 import { Mapa } from "./components/Mapa";
 
 type Mode = "apren" | "proposa";
+/**
+ * Qui fa la proposta determina què pot fer el jugador:
+ * - "situacio": jugues com a Paeria i decideixes.
+ * - "ciutada": jugues com a ciutadà/entitat/empresa i només pots presentar-la.
+ */
+type Origen = "situacio" | "ciutada";
+
+interface Presentada {
+  informe: InformeSimulacio;
+  torn: number;
+}
 
 export default function App() {
   const [estat, setEstat] = useState<EstatCiutat>(estatInicial);
@@ -26,6 +41,9 @@ export default function App() {
   const [mode, setMode] = useState<Mode>("apren");
 
   const [proposta, setProposta] = useState<Proposta | null>(null);
+  const [origen, setOrigen] = useState<Origen>("situacio");
+  const [presentades, setPresentades] = useState<Presentada[]>([]);
+  const [avis, setAvis] = useState<string | null>(null);
   const [interpretacio, setInterpretacio] = useState<Interpretacio | null>(null);
   const [veus, setVeus] = useState<Reaccio[] | null>(null);
   const [mediacio, setMediacio] = useState<Mediacio | null>(null);
@@ -37,6 +55,10 @@ export default function App() {
   // El motor és instantani: la simulació es recalcula sempre que canvia la proposta.
   const resultat = useMemo(() => (proposta ? simula(estat, proposta) : null), [estat, proposta]);
   const informe = resultat?.informe ?? null;
+  const presentabilitat = useMemo(
+    () => (informe && origen === "ciutada" ? avaluaPresentacio(estat, informe) : null),
+    [estat, informe, origen],
+  );
 
   async function demanaVeus(inf: InformeSimulacio) {
     const id = ++peticio.current;
@@ -52,9 +74,11 @@ export default function App() {
     }
   }
 
-  function provaProposta(p: Proposta) {
+  function provaProposta(p: Proposta, o: Origen) {
     setError(null);
+    setAvis(null);
     setMediacio(null);
+    setOrigen(o);
     setProposta(p);
     setZonaSel(p.zonaId);
     setFranja(p.franja);
@@ -76,7 +100,7 @@ export default function App() {
           franja: r.franja,
           accions: r.accions.map((a) => ({ accioId: a.accioId, intensitat: a.intensitat })),
           proposant: "ciutadania",
-        });
+        }, "ciutada");
       } else {
         setCarregant(null);
       }
@@ -99,14 +123,32 @@ export default function App() {
     }
   }
 
-  function aprova() {
-    if (!resultat) return;
-    const { estat: seguent } = avancaTorn(resultat.estat);
-    setEstat(seguent);
+  function tanca() {
     setProposta(null);
     setVeus(null);
     setMediacio(null);
     setInterpretacio(null);
+  }
+
+  /** Mode Aprèn: el jugador és la Paeria i la decisió s'aplica a la ciutat. */
+  function decideix() {
+    if (!resultat) return;
+    const { estat: seguent, aplicats } = avancaTorn(resultat.estat);
+    setEstat(seguent);
+    setAvis(
+      aplicats.length
+        ? `Decisió aplicada. Efecte retardat: ${aplicats.map((a) => ZONES_DATA[a.zonaId].nom).join(", ")} rep part de l'activitat desplaçada.`
+        : "Decisió aplicada a la ciutat.",
+    );
+    tanca();
+  }
+
+  /** Mode Proposa: el jugador és ciutadà; la proposta arriba a la Paeria, que és qui decideix. */
+  function presenta() {
+    if (!informe || !presentabilitat?.presentable) return;
+    setPresentades((ps) => [{ informe, torn: estat.torn }, ...ps]);
+    setAvis(`"${informe.proposta.titol}" presentada a la Paeria amb un ${informe.consens}% de suport veïnal.`);
+    tanca();
   }
 
   // Les alternatives de la IA es verifiquen amb el motor abans de mostrar-les.
@@ -149,7 +191,7 @@ export default function App() {
         <div className="flex border-b border-slate-800">
           {(
             [
-              ["apren", "1 · Aprèn"],
+              ["apren", "1 · Decideix"],
               ["proposa", "2 · Proposa"],
             ] as const
           ).map(([m, etiqueta]) => (
@@ -164,7 +206,11 @@ export default function App() {
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {mode === "apren" ? (
-            SITUACIONS.map((s) => (
+            <>
+            <p className="text-sm text-slate-300">
+              <b>Ets la Paeria.</b> Tens un conflicte sobre la taula i has de decidir. Cap opció deixa tothom content.
+            </p>
+            {SITUACIONS.map((s) => (
               <div key={s.id} className="rounded-xl border border-slate-800 p-3">
                 <div className="text-xs text-slate-400">
                   {ZONES_DATA[s.zonaId].nom} · {s.franja === "nit" ? "🌙" : "☀️"}
@@ -175,7 +221,7 @@ export default function App() {
                   {s.opcions.map((o) => (
                     <button
                       key={o.titol}
-                      onClick={() => provaProposta(o)}
+                      onClick={() => provaProposta(o, "situacio")}
                       className={`w-full rounded-lg px-3 py-2 text-left text-sm transition ${
                         proposta?.titol === o.titol ? "bg-white text-slate-950" : "bg-slate-800 hover:bg-slate-700"
                       }`}
@@ -185,12 +231,14 @@ export default function App() {
                   ))}
                 </div>
               </div>
-            ))
+            ))}
+            </>
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-slate-300">
-                Escriu una proposta per a Lleida, com a ciutadà, entitat o empresa. La IA la tradueix a accions, el
-                motor en calcula l'impacte i cada col·lectiu hi reacciona.
+                <b>Ets un ciutadà, una entitat o una empresa.</b> Escriu una proposta per a Lleida. No la pots aprovar
+                tu: per presentar-la a la Paeria necessites com a mínim un {CONSENS_MINIM_PRESENTAR}% de suport del
+                veïnat i un cost de {COST_MAXIM_PROPOSTA} k€ o menys.
               </p>
               {zonaSel && (
                 <div className="text-xs text-slate-400">
@@ -230,6 +278,21 @@ export default function App() {
                   {interpretacio.font === "cache" && <p className="mt-1 text-xs text-slate-500">(resposta desada)</p>}
                 </div>
               )}
+              {presentades.length > 0 && (
+                <div className="space-y-2 border-t border-slate-800 pt-3">
+                  <div className="text-xs uppercase tracking-wider text-slate-400">
+                    Presentades a la Paeria ({presentades.length})
+                  </div>
+                  {presentades.map((p, idx) => (
+                    <div key={idx} className="rounded-lg bg-slate-900 p-2 text-sm">
+                      <div className="font-semibold">{p.informe.proposta.titol}</div>
+                      <div className="text-xs text-slate-400">
+                        {ZONES_DATA[p.informe.proposta.zonaId].nom} · suport {p.informe.consens}% · {p.informe.cost} k€
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -248,7 +311,7 @@ export default function App() {
                 {alternatives.map(({ alt, proposta: p, inf, millora }) => (
                   <button
                     key={alt.titol}
-                    onClick={() => provaProposta(p)}
+                    onClick={() => provaProposta(p, origen)}
                     className="w-full rounded-lg border border-slate-700 p-3 text-left hover:border-slate-400"
                   >
                     <div className="flex justify-between gap-2">
@@ -266,6 +329,23 @@ export default function App() {
               </div>
             )}
           </div>
+          {presentabilitat && (
+            <div className="space-y-1 border-t border-slate-800 px-4 py-3 text-sm">
+              <div className={presentabilitat.consensOk ? "text-emerald-400" : "text-rose-300"}>
+                {presentabilitat.consensOk ? "✓" : "✗"} Suport del veïnat: {informe.consens}% (mínim{" "}
+                {CONSENS_MINIM_PRESENTAR}%)
+              </div>
+              <div className={presentabilitat.costOk ? "text-emerald-400" : "text-rose-300"}>
+                {presentabilitat.costOk ? "✓" : "✗"} Cost: {informe.cost} k€ (màxim {COST_MAXIM_PROPOSTA} k€)
+              </div>
+              {!presentabilitat.consensOk && presentabilitat.faltaConvencer.length > 0 && (
+                <div className="text-slate-300">
+                  Falta convèncer:{" "}
+                  {presentabilitat.faltaConvencer.map((id) => PERFILS_DATA[id].persona.nom).join(", ")}
+                </div>
+              )}
+            </div>
+          )}
           <div className="flex gap-2 border-t border-slate-800 p-3">
             <button
               onClick={media}
@@ -274,16 +354,32 @@ export default function App() {
             >
               {carregant === "media" ? "Mediant…" : "🤝 Busca un acord"}
             </button>
-            <button
-              onClick={aprova}
-              className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-slate-950"
-            >
-              Aprova i avança
-            </button>
+            {origen === "situacio" ? (
+              <button onClick={decideix} className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-slate-950">
+                Decideix com a Paeria
+              </button>
+            ) : (
+              <button
+                onClick={presenta}
+                disabled={!presentabilitat?.presentable}
+                title={presentabilitat?.presentable ? "" : "Encara no té prou suport o és massa cara"}
+                className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-slate-950 disabled:opacity-40"
+              >
+                Presenta-la a la Paeria
+              </button>
+            )}
           </div>
         </aside>
       )}
 
+      {avis && !error && (
+        <button
+          onClick={() => setAvis(null)}
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-emerald-900/90 px-4 py-2 text-sm"
+        >
+          {avis}
+        </button>
+      )}
       {error && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-rose-900/90 px-4 py-2 text-sm">
           {error}

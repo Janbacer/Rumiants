@@ -2,7 +2,10 @@
 
 Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mecàniques de joc per entendre que **conviure és prendre decisions** en una ciutat compartida per persones amb necessitats diferents.
 
-**Concepte:** aprèn amb situacions reals de Lleida i després posa a prova la teva pròpia proposta per a la ciutat. La IA la interpreta, el motor en calcula l'impacte sobre cada col·lectiu, els perfils hi reaccionen amb veu pròpia i una mediadora proposa ajustos que el motor verifica.
+**Concepte:** el jugador fa dos papers, com a la realitat.
+
+1. **Decideix (ets la Paeria):** conflictes reals de Lleida amb tres opcions. La decisió s'aplica a la ciutat.
+2. **Proposa (ets un ciutadà, una entitat o una empresa):** escrius una idea, la IA la interpreta, el motor en calcula l'impacte, els veïns hi reaccionen amb veu pròpia i una mediadora proposa ajustos. No la pots aprovar: només la pots **presentar a la Paeria** quan té com a mínim un 60% de suport del veïnat i costa 150 k€ o menys (`avaluaPresentacio` al motor).
 
 ## Arrencar
 
