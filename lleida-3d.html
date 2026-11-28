@@ -1,60 +1,2026 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="ca">
 <head>
   <meta charset="utf-8" />
-  <title>Simulador Urbano 3D - Barrios de Lleida</title>
+  <title>Convivència en Joc - Lleida 3D</title>
   <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
   <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
   <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet" />
   <style>
-    body { margin: 0; padding: 0; overflow: hidden; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #111; }
     #map { position: absolute; top: 0; bottom: 0; width: 100%; }
 
-    #ui-test {
-      position: absolute; top: 15px; left: 15px; z-index: 10;
-      background: rgba(20, 20, 25, 0.9); color: #fff;
-      padding: 14px; border-radius: 10px; width: 290px;
-      backdrop-filter: blur(6px); box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    /* ================= PANTALLES D'ACCÉS (FONS VERMELL) ================= */
+    .red-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: linear-gradient(135deg, #9b111e 0%, #c8102e 50%, #7a0c16 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
     }
-    #ui-test h3 { margin: 0 0 6px 0; font-size: 15px; }
-    #ui-test p { margin: 0 0 10px 0; font-size: 12.5px; color: #ccc; line-height: 1.4; }
-    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-    button {
-      background: #2b2d38; color: #fff; border: 1px solid #444;
-      padding: 6px 9px; border-radius: 6px; cursor: pointer; font-size: 11.5px;
+    .red-screen.oculto {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
     }
-    button:hover { background: #3e4152; }
+    .landing-badge {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .red-screen h1 {
+      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      margin: 0 0 10px 0;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .red-screen p {
+      font-size: 1.05rem;
+      max-width: 560px;
+      margin: 0 0 34px 0;
+      color: rgba(255, 255, 255, 0.9);
+      line-height: 1.5;
+    }
+    .role-buttons {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 820px;
+    }
+    .btn-role {
+      background: #ffffff;
+      color: #9b111e;
+      border: none;
+      padding: 18px 36px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .btn-role:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+      background: #fff5f5;
+    }
+
+    .ciutada-card-btn {
+      background: #ffffff;
+      color: #9b111e;
+      border: none;
+      padding: 22px 24px;
+      width: 245px;
+      border-radius: 14px;
+      cursor: pointer;
+      text-align: left;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ciutada-card-btn:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.42);
+      background: #fff8f8;
+    }
+    .ciutada-card-btn .icon { font-size: 26px; }
+    .ciutada-card-btn .title { font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
+    .ciutada-card-btn .sub { font-size: 12.5px; color: #4b5563; font-weight: 500; line-height: 1.35; }
+
+    .btn-back-red {
+      margin-top: 28px;
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 9px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-back-red:hover { background: rgba(255, 255, 255, 0.25); }
+
+    /* ================= HUD SUPERIOR ESQUERRA ================= */
+    #hud-left {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 375px;
+    }
+
+    #jug-top-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(17, 18, 23, 0.95);
+      padding: 7px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      backdrop-filter: blur(8px);
+    }
+    #jug-top-bar.visible { display: flex; }
+
+    .nota-box {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255,255,255,0.08);
+      padding: 6px 9px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .nota-valor {
+      font-size: 15px;
+      font-weight: 900;
+      color: #4ade80;
+    }
+
+    .vista-switch {
+      display: flex;
+      background: rgba(0,0,0,0.45);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .switch-opt {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .switch-opt.activo-joc {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .switch-opt.activo-realitat {
+      background: #f59e0b;
+      color: #111827;
+    }
+
+    .hud-card {
+      background: rgba(18, 19, 24, 0.88);
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .hud-time-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fde68a;
+      margin-bottom: 8px;
+    }
+    .hud-card h3 { margin: 0 0 4px 0; font-size: 15px; color: #fff; }
+    .hud-card p { margin: 0; font-size: 12px; color: #bbb; line-height: 1.4; }
+
+    /* PINS DEL MAPA */
     .pin-barrio {
-      background: rgba(15, 15, 20, 0.9); color: #fff; border: 1.5px solid #fff;
-      padding: 3px 7px; border-radius: 10px; font-size: 10.5px; font-weight: 600;
+      background: rgba(15, 15, 20, 0.92); color: #fff; border: 1.5px solid #fff;
+      padding: 4px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
       cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.5); white-space: nowrap;
+      transition: transform 0.15s, background 0.15s;
     }
-    .pin-barrio:hover { background: #e74c3c; border-color: #fff; }
+    .pin-barrio:hover, .pin-barrio.seleccionado {
+      background: #c8102e;
+      transform: scale(1.08);
+      border-color: #fde68a;
+    }
+
+    /* ================= SIDEBAR DRETA ================= */
+    #sidebar-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 420px;
+      max-width: 94vw;
+      z-index: 20;
+      background: rgba(17, 18, 23, 0.96);
+      backdrop-filter: blur(12px);
+      border-left: 1px solid rgba(255,255,255,0.12);
+      color: #f3f4f6;
+      display: none;
+      flex-direction: column;
+      box-shadow: -8px 0 30px rgba(0,0,0,0.5);
+    }
+    #sidebar-panel.activa { display: flex; }
+
+    .sb-header {
+      padding: 15px 20px;
+      background: linear-gradient(90deg, #9b111e, #c8102e);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+    }
+    .sb-header.modo-jugador {
+      background: linear-gradient(90deg, #1e3a8a, #2563eb);
+    }
+    .sb-header.modo-realitat-consulta {
+      background: linear-gradient(90deg, #b45309, #d97706);
+    }
+    .sb-header h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .sb-header span {
+      font-size: 11px;
+      background: rgba(0,0,0,0.3);
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .scope-bar {
+      background: rgba(255,255,255,0.06);
+      padding: 9px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .scope-bar strong { color: #fde68a; }
+    .btn-tornar-ciutat {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-tornar-ciutat:hover { background: rgba(255,255,255,0.22); }
+
+    .sb-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .sb-content::-webkit-scrollbar { width: 6px; }
+    .sb-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #9ca3af;
+      font-weight: 700;
+      margin: 0 0 9px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Botó Afegir Proposta amb icona SVG "+" (sense emoji) */
+    .btn-add-pendent {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #2563eb;
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .btn-add-pendent:hover {
+      background: #1d4ed8;
+      transform: translateY(-1px);
+    }
+    .btn-add-pendent svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      stroke-width: 2.8;
+      fill: none;
+    }
+
+    /* Subtítol explicatiu quan es compara Realitat vs La meva partida */
+    .diff-legend {
+      font-size: 11px;
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 6px 9px;
+      border-radius: 7px;
+      margin-bottom: 10px;
+    }
+
+    .card-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .grupo-row {
+      margin-bottom: 9px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: background 0.3s ease;
+    }
+    .grupo-row:last-child { margin-bottom: 0; }
+    .grupo-row.changed-pos {
+      background: rgba(34, 197, 94, 0.12);
+      border-left: 2.5px solid #22c55e;
+    }
+    .grupo-row.changed-neg {
+      background: rgba(239, 68, 68, 0.12);
+      border-left: 2.5px solid #ef4444;
+    }
+    .grupo-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .val-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .delta-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .delta-pill.pos {
+      background: rgba(34, 197, 94, 0.22);
+      color: #4ade80;
+    }
+    .delta-pill.neg {
+      background: rgba(239, 68, 68, 0.22);
+      color: #f87171;
+    }
+
+    .bar-bg {
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.4s ease, background-color 0.4s ease;
+    }
+
+    .temas-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .tema-pill {
+      background: rgba(0,0,0,0.3);
+      padding: 6px 8px;
+      border-radius: 7px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    /* PROPOSTES PENDENTS */
+    .propuesta-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 9px;
+    }
+    .propuesta-card.propia-jugador {
+      border-color: rgba(59, 130, 246, 0.55);
+      background: rgba(37, 99, 235, 0.12);
+    }
+    .propuesta-titulo { font-size: 13px; font-weight: 700; color: #fff; display: block; margin-bottom: 5px; }
+    .propuesta-meta { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; }
+    .badge-barrio {
+      font-size: 10.5px;
+      background: rgba(200, 16, 46, 0.25);
+      color: #fca5a5;
+      border: 1px solid rgba(200, 16, 46, 0.5);
+      padding: 2px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .badge-hora {
+      font-size: 10.5px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+    .badge-autor {
+      font-size: 10.5px;
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .badge-autor.propia {
+      background: rgba(59, 130, 246, 0.28);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.6);
+      font-weight: 700;
+    }
+    .propuesta-desc { font-size: 11.5px; color: #cbd5e1; margin: 0 0 8px 0; line-height: 1.35; }
+    .propuesta-impacto { font-size: 11px; color: #94a3b8; margin-bottom: 8px; }
+    .propuesta-actions { display: flex; gap: 8px; }
+    .btn-validar, .btn-rechazar {
+      flex: 1;
+      padding: 6px;
+      border-radius: 6px;
+      border: none;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-validar { background: #16a34a; color: #fff; }
+    .btn-validar:hover { background: #15803d; }
+    .btn-rechazar { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .btn-rechazar:hover { background: rgba(239, 68, 68, 0.35); }
+
+    /* RECOMANACIONS IA (NOMÉS AJUNTAMENT) */
+    .rec-item {
+      background: rgba(59, 130, 246, 0.1);
+      border-left: 3px solid #3b82f6;
+      padding: 9px 11px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .rec-item.mantenir {
+      background: rgba(16, 185, 129, 0.1);
+      border-left-color: #10b981;
+    }
+    .rec-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .rec-tag { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #60a5fa; }
+    .rec-item.mantenir .rec-tag { color: #34d399; }
+    .btn-aplicar-rec {
+      margin-top: 7px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .rec-item.mantenir .btn-aplicar-rec { background: #059669; }
+
+    /* HISTORIAL VALIDADAS / REBUTJADES */
+    .hist-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+    }
+    .hist-status-ok { color: #4ade80; font-weight: 800; font-size: 10.5px; }
+    .hist-status-no { color: #f87171; font-weight: 800; font-size: 10.5px; }
+
+    /* FEEDBACK REAL DE LA CIUTADANIA */
+    .feedback-item {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 9px;
+      padding: 11px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .fb-top { display: flex; justify-content: space-between; margin-bottom: 5px; color: #fde68a; font-size: 11px; font-weight: 700; }
+    .fb-quote { color: #e5e7eb; line-height: 1.35; margin-bottom: 7px; }
+    .fb-consensus-bar {
+      height: 7px;
+      background: #ef4444;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .fb-consensus-fill {
+      height: 100%;
+      background: #22c55e;
+    }
+    .fb-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 8px;
+    }
+
+    /* FOOTER FIX SIDEBAR */
+    .sb-footer {
+      padding: 12px 18px;
+      background: #0d0e12;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .footer-row-btns { display: flex; gap: 7px; }
+    .btn-primary-sb {
+      flex: 1;
+      padding: 10px 9px;
+      background: linear-gradient(135deg, #c8102e, #e11d48);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-primary-sb:hover { filter: brightness(1.1); }
+
+    .btn-secondary-sb {
+      padding: 10px 10px;
+      background: rgba(255,255,255,0.08);
+      color: #e5e7eb;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary-sb:hover { background: rgba(255,255,255,0.16); }
+
+    .btn-logout {
+      width: 100%;
+      padding: 7px;
+      background: transparent;
+      color: #9ca3af;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,0.08); color: #fff; }
+
+    /* ================= MODALS ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.abierto { display: flex; }
+    .modal-card {
+      background: #181920;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      color: #fff;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .modal-card h3 { margin: 0 0 10px 0; font-size: 18px; }
+    .form-row-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: #9ca3af; margin-bottom: 5px; font-weight: 600; }
+    .form-group select, .form-group input, .form-group textarea {
+      width: 100%;
+      padding: 9px 11px;
+      background: #23252f;
+      border: 1px solid #3f4254;
+      color: #fff;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .sim-preview {
+      background: rgba(255,255,255,0.05);
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin: 12px 0;
+      line-height: 1.45;
+      border-left: 3px solid #f59e0b;
+    }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+
+    .val-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .val-votes { display: flex; gap: 8px; margin-top: 9px; }
+    .btn-vote-up {
+      flex: 1;
+      background: rgba(22, 163, 74, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(22, 163, 74, 0.5);
+      padding: 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-vote-up:hover { background: rgba(22, 163, 74, 0.35); }
+    .btn-vote-down {
+      flex: 1;
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      padding: 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-vote-down:hover { background: rgba(239, 68, 68, 0.35); }
+
+    .tabs-hist { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-hist-btn {
+      flex: 1;
+      padding: 7px;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.05);
+      color: #d1d5db;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-hist-btn.active { background: #c8102e; color: #fff; border-color: #c8102e; }
   </style>
 </head>
 <body>
 
-<div id="ui-test">
-  <h3 id="panel-titulo">Lleida 3D - 10 Barrios</h3>
-  <p id="panel-desc">Haz clic en cualquier pin para volar al barrio o prueba a simular eventos abajo.</p>
-  <div class="btn-row">
-    <button onclick="cambiarLuz('day')">☀️ Día</button>
-    <button onclick="cambiarLuz('dusk')">🌅 Tarde</button>
-    <button onclick="cambiarLuz('night')">🌙 Noche</button>
+<!-- 1. PANTALLA PRINCIPAL (AJUNTAMENT I CIUTADÀ) -->
+<div id="landing-screen" class="red-screen">
+  <div class="landing-badge">Paeria de Lleida · Repte HackEPS</div>
+  <h1>Convivència en Joc</h1>
+  <p>Plataforma de gestió urbana, participació ciutadana i simulació interactiva per a l'equilibri als barris de Lleida.</p>
+  <div class="role-buttons">
+    <button class="btn-role" onclick="entrarModo('AJUNTAMENT')">AJUNTAMENT</button>
+    <button class="btn-role" onclick="abrirMenuCiutada()">CIUTADÀ</button>
   </div>
-  <div class="btn-row">
-    <button onclick="simularConflicto('centre-historic', 0.95)">🔥 Conflicto Centre Històric</button>
-    <button onclick="simularConflicto('centre-historic', 0.15)">🌿 Calma Centre Històric</button>
-    <button onclick="simularConflicto('cappont', 0.85)">🎉 Botellón Cappont</button>
+</div>
+
+<!-- 1B. SUBMENÚ CIUTADÀ (3 OPCIONS) -->
+<div id="ciutada-menu-screen" class="red-screen oculto">
+  <div class="landing-badge">Espai Ciutadà · Participació i Joc</div>
+  <h1>Què vols fer?</h1>
+  <p>Experimenta com impacten les decisions a la ciutat o envia i valora propostes reals per als barris de Lleida.</p>
+
+  <div class="role-buttons">
+    <button class="ciutada-card-btn" onclick="entrarModo('JUGADOR')">
+      <span class="icon">🎮</span>
+      <span class="title">Entrar al joc</span>
+      <span class="sub">Posa't al capdavant de Lleida, pren decisions sobre les propostes i aconsegueix la màxima nota de convivència.</span>
+    </button>
+
+    <button class="ciutada-card-btn" onclick="abrirModalPropostaFormal()">
+      <span class="icon">📝</span>
+      <span class="title">Enviar proposta formal</span>
+      <span class="sub">Fes arribar una petició o millora real per al teu barri per ser valorada durant 2 setmanes.</span>
+    </button>
+
+    <button class="ciutada-card-btn" onclick="abrirModalValorarPropostes()">
+      <span class="icon">🗳️</span>
+      <span class="title">Valorar propostes formals</span>
+      <span class="sub">Vota sense condicionants les propostes ciutadanes actives durant el període de consulta.</span>
+    </button>
+  </div>
+
+  <button class="btn-back-red" onclick="volverAPrincipal()">← Tornar a l'inici</button>
+</div>
+
+<!-- 2. HUD SUPERIOR ESQUERRA -->
+<div id="hud-left">
+  <div id="jug-top-bar">
+    <div class="nota-box">
+      <span>Nota:</span>
+      <span class="nota-valor" id="jug-nota-valor">61%</span>
+    </div>
+    <div class="vista-switch" role="group" aria-label="Canvi de vista">
+      <button class="switch-opt activo-joc" id="btn-switch-joc" onclick="setVistaRealidadJugador(false)">La meva partida</button>
+      <button class="switch-opt" id="btn-switch-realitat" onclick="setVistaRealidadJugador(true)">Realitat</button>
+    </div>
+  </div>
+
+  <div class="hud-card">
+    <div class="hud-time-badge" id="hud-reloj">☀️ 12:00h · Escenari diürn</div>
+    <h3 id="panel-titulo">Lleida 3D · Vista General</h3>
+    <p id="panel-desc">Fes clic sobre qualsevol barri del mapa per veure el seu detall o gestiona les propostes a la barra dreta.</p>
+  </div>
+</div>
+
+<!-- 3. SIDEBAR DRETA DINÀMICA -->
+<aside id="sidebar-panel">
+  <div class="sb-header" id="sb-header">
+    <h2 id="sb-titulo-modo">🏛️ Ajuntament · Paeria</h2>
+    <span id="sb-badge-estado">Gestió Real</span>
+  </div>
+
+  <div class="scope-bar">
+    <span>Vista: <strong id="scope-nombre">Tota la Ciutat (Lleida)</strong></span>
+    <button class="btn-tornar-ciutat" id="btn-tornar-ciutat" style="display:none;" onclick="seleccionarCiudadGlobal()">← Veure Ciutat</button>
+  </div>
+
+  <div class="sb-content" id="sb-scroll-body">
+    <!-- OVERVIEW COL·LECTIUS DEMOGRÀFICS RELLEVANTS -->
+    <section>
+      <div class="section-title">
+        <span id="titulo-overview">Overview Ciutat · Col·lectius</span>
+        <span id="tag-critico-overview" style="color:#f87171;">Crític</span>
+      </div>
+      <div id="diff-legend-container"></div>
+      <div class="card-box">
+        <div id="lista-grupos"></div>
+        <div class="temas-grid" id="lista-temas"></div>
+      </div>
+    </section>
+
+    <!-- PROPOSTES PENDENTS (AMB BOTÓ + AFEGIR PROPOSTA A DALT AL JOC) -->
+    <section>
+      <div class="section-title">
+        <span id="titulo-pendents">Propostes pendents</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="contador-propuestas">0 pendents</span>
+          <button id="btn-add-proposta-top" class="btn-add-pendent" style="display:none;" onclick="abrirModalJugadorPropuesta()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Afegir proposta
+          </button>
+        </div>
+      </div>
+      <div id="lista-propuestas"></div>
+    </section>
+
+    <!-- RECOMANACIONS IA (NOMÉS AJUNTAMENT) -->
+    <section id="seccion-recomendaciones">
+      <div class="section-title">
+        <span>Recomanacions IA (Mantenir / Afegir)</span>
+      </div>
+      <div id="lista-recomendaciones"></div>
+    </section>
+  </div>
+
+  <div class="sb-footer" id="sb-footer-buttons"></div>
+</aside>
+
+<!-- 4. MODAL CIUTADÀ: ENVIAR PROPOSTA FORMAL -->
+<div id="modal-proposta-formal" class="modal-overlay">
+  <div class="modal-card">
+    <h3>📝 Enviar Proposta Formal a la Paeria</h3>
+    <p style="font-size:12px; color:#9ca3af; margin-top:0;">La proposta s'obrirà a valoració ciutadana durant <strong>2 setmanes</strong> abans de passar a l'apartat de Feedback Real de l'Ajuntament.</p>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Barri afectat</label>
+        <select id="formal-barrio"></select>
+      </div>
+      <div class="form-group">
+        <label>Franja horària</label>
+        <input type="time" id="formal-hora" value="20:00" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Àmbit principal</label>
+      <select id="formal-ambito">
+        <option value="llum">Seguretat nocturna i enllumenat</option>
+        <option value="vianants">Accessibilitat, voreres i mobilitat</option>
+        <option value="concert">Oci juvenil, cultura i esport</option>
+        <option value="mercat">Comerç local i dinamització</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Títol de la proposta</label>
+      <input type="text" id="formal-titulo" placeholder="Ex: Més passos de vianants il·luminats a Pardinyes" />
+    </div>
+    <div class="form-group">
+      <label>Descripció i justificació</label>
+      <textarea id="formal-desc" rows="3" placeholder="Explica breument què proposes i a quin col·lectiu beneficia..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary-sb" style="padding:8px 14px;" onclick="cerrarModales()">Cancel·lar</button>
+      <button class="btn-validar" style="flex:0 1 auto; padding:8px 16px;" onclick="guardarPropostaFormal()">Enviar proposta</button>
+    </div>
+  </div>
+</div>
+
+<!-- 5. MODAL CIUTADÀ: VALORAR PROPOSTES FORMALS -->
+<div id="modal-valorar-propostes" class="modal-overlay">
+  <div class="modal-card">
+    <h3>🗳️ Valorar Propostes Formals Ciutadanes</h3>
+    <p style="font-size:12px; color:#9ca3af; margin-top:0;">Els resultats de la votació romanen ocults durant les 2 setmanes de consulta per evitar condicionants.</p>
+    <div id="lista-valoracion-ciutadana"></div>
+    <div class="modal-actions">
+      <button class="btn-primary-sb" style="flex:0 1 auto; padding:8px 18px;" onclick="cerrarModales()">Tancar</button>
+    </div>
+  </div>
+</div>
+
+<!-- 6. MODAL AJ 3: NOVA PROPOSTA TÈCNICA (SIMULAR O VALIDAR) -->
+<div id="modal-simulacion" class="modal-overlay">
+  <div class="modal-card">
+    <h3>⚡ Nova Actuació Municipal (Simular o Validar)</h3>
+    <p style="font-size:12px; color:#9ca3af; margin-top:0;">Crea una actuació nova: pots <strong>simular-la</strong> al mapa 3D sense alterar dades o <strong>validar-la</strong> per aplicar-la a la ciutat real.</p>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Barri de Lleida</label>
+        <select id="sim-barrio" onchange="actualizarPreviewSimulacion()"></select>
+      </div>
+      <div class="form-group">
+        <label>Hora de l'actuació</label>
+        <input type="time" id="sim-hora" value="23:00" onchange="actualizarPreviewSimulacion()" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Tipus d'actuació o esdeveniment</label>
+      <select id="sim-tipo" onchange="alCambiarTipoSimulacion()">
+        <option value="concert">Concert / Oci nocturn a l'aire lliure</option>
+        <option value="llum">Reforç d'enllumenat i seguretat nocturna</option>
+        <option value="vianants">Pacificació de trànsit i accessibilitat</option>
+        <option value="mercat">Fira de comerç local i cultura de dia</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Títol de l'actuació</label>
+      <input type="text" id="sim-nombre-custom" placeholder="Ex: Concert Festa Major a Camps Elisis..." oninput="actualizarPreviewSimulacion()" />
+    </div>
+    <div class="sim-preview" id="sim-preview-box">Calculant simulació IA...</div>
+    <div class="modal-actions">
+      <button class="btn-secondary-sb" style="padding:8px 12px;" onclick="cerrarModales()">Tancar</button>
+      <button class="btn-secondary-sb" style="padding:8px 14px; border-color:#f59e0b; color:#fde68a;" onclick="ejecutarSimulacionAjuntament(false)">Només Simular</button>
+      <button class="btn-validar" style="flex:0 1 auto; padding:8px 14px;" onclick="ejecutarSimulacionAjuntament(true)">✓ Validar i Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- 7. MODAL AJ 4: FEEDBACK REAL (2 SETMANES) -->
+<div id="modal-feedback" class="modal-overlay">
+  <div class="modal-card">
+    <h3>💬 Feedback Real · Consulta Ciutadana (2 Setmanes)</h3>
+    <p style="font-size:12px; color:#9ca3af; margin-top:0;">Propostes ciutadanes que ja han completat el període de 2 setmanes de valoració veïnal. Ja es poden veure els resultats reals i decidir si s'aproven.</p>
+    <div id="lista-feedback-real"></div>
+    <div class="modal-actions">
+      <button class="btn-primary-sb" style="flex:0 1 auto; padding:8px 18px;" onclick="cerrarModales()">Tancar</button>
+    </div>
+  </div>
+</div>
+
+<!-- 8. MODAL JUG 3: AFEGIR PROPOSTA AL JOC (VA A DALT DE PENDENTS SENSE SIMULACIÓ) -->
+<div id="modal-jug-proposta" class="modal-overlay">
+  <div class="modal-card">
+    <h3>Afegir Proposta a Pendents</h3>
+    <p style="font-size:12px; color:#9ca3af; margin-top:0;">La proposta s'afegirà directament a dalt de la llista de <strong>Pendents</strong> (sense simulació prèvia) perquè la puguis <strong>Validar</strong> o <strong>Rebutjar</strong>.</p>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>Barri on aplicar-ho</label>
+        <select id="jug-barrio"></select>
+      </div>
+      <div class="form-group">
+        <label>Hora</label>
+        <input type="time" id="jug-hora" value="22:30" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Tipus de mesura que proposes</label>
+      <select id="jug-tipo">
+        <option value="concert">Organitzar festival nocturn / zona d'oci</option>
+        <option value="llum">Instal·lar enllumenat intel·ligent i camins segurs</option>
+        <option value="vianants">Convertir carrer en zona de vianants accessible</option>
+        <option value="mercat">Impulsar mercat de barri i dinamització comercial</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Títol de la teva proposta</label>
+      <input type="text" id="jug-titulo-custom" placeholder="Ex: Tancament nocturn de trànsit i més llum..." />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary-sb" style="padding:8px 14px;" onclick="cerrarModales()">Cancel·lar</button>
+      <button class="btn-validar" style="flex:0 1 auto; padding:8px 16px;" onclick="afegirPropuestaAPendentsJugador()">Afegir a Pendents</button>
+    </div>
+  </div>
+</div>
+
+<!-- 9. MODAL HISTORIAL: LLISTA DE PROPOSTES VALIDADES / REBUTJADES -->
+<div id="modal-historial" class="modal-overlay">
+  <div class="modal-card">
+    <h3>📋 Registre de Propostes Resoltes</h3>
+    <div class="tabs-hist">
+      <button class="tab-hist-btn active" id="tab-hist-val" onclick="cambiarTabHistorial('VALIDADA')">✓ Validades (<span id="count-val">0</span>)</button>
+      <button class="tab-hist-btn" id="tab-hist-reb" onclick="cambiarTabHistorial('REBUTJADA')">✕ Rebutjades (<span id="count-reb">0</span>)</button>
+    </div>
+    <div id="lista-historial-items"></div>
+    <div class="modal-actions">
+      <button class="btn-primary-sb" style="flex:0 1 auto; padding:8px 18px;" onclick="cerrarModales()">Tancar</button>
+    </div>
   </div>
 </div>
 
 <div id="map"></div>
 
 <script>
+  // ⚠️ ENGANXA AQUÍ EL TEU TOKEN REAL DE MAPBOX (pk.eyJ...)
   mapboxgl.accessToken = 'TOKEN';
 
-  // Límites ajustados para abarcar desde Mariola/Instituts hasta Pardinyes/Cappont
+  // 🤖 OPTIONAL: ENGANXA AQUÍ LA TEVA API KEY DE GEMINI PER ACTIVAR IA REAL EN DIRECTE
+  const GEMINI_API_KEY = '';
+
+  /* ================= 1. GEOMETRIA DELS 10 BARRIS DE LLEIDA ================= */
+  const zonasLleidaBase = {
+    "type": "FeatureCollection",
+    "features": [
+      { "type": "Feature", "properties": { "Name": "Instituts" }, "geometry": { "type": "Polygon", "coordinates": [[[0.6184401,41.6071432],[0.6224026,41.6104268],[0.6195821,41.6119303],[0.6178537,41.611945],[0.6160879,41.6117529],[0.6143864,41.611945],[0.6155422,41.6107448],[0.6168263,41.6094726],[0.616973,41.6082729],[0.6045083,41.6017055],[0.6014141,41.6002929],[0.603907,41.6012092],[0.6053882,41.6012557],[0.6126859,41.5951372],[0.6138973,41.5963829],[0.6140488,41.6014224],[0.6182433,41.6069225],[0.6184401,41.6071432]]] } },
+      { "type": "Feature", "properties": { "Name": "Cappont" }, "geometry": { "type": "Polygon", "coordinates": [[[0.6200043,41.606153],[0.6217781,41.6053766],[0.623898,41.6051825],[0.6266669,41.6055707],[0.6287003,41.6064118],[0.6355793,41.604212],[0.639728,41.6161588],[0.6378915,41.6173343],[0.6337941,41.6156325],[0.6296967,41.614271],[0.6200043,41.606153]]] } },
+      { "type": "Feature", "properties": { "Name": "Centre històric" }, "geometry": { "type": "Polygon", "coordinates": [[[0.6223583,41.6104962],[0.6198471,41.6119522],[0.6195909,41.6123737],[0.6210771,41.6158604],[0.6195396,41.6189255],[0.6268503,41.6220828],[0.6290609,41.6194195],[0.6305489,41.6190098],[0.6278522,41.6165867],[0.6285005,41.6162959],[0.6280103,41.6156606],[0.6223583,41.6104962]]] } },
+      { "type": "Feature", "properties": { "Name": "Rambla Ferran-Estació" }, "geometry": { "type": "Polygon", "coordinates": [[[0.632092,41.6203246],[0.6351951,41.6180788],[0.6341387,41.6173137],[0.6314318,41.616598],[0.629319,41.615981],[0.6282296,41.6155121],[0.6287908,41.6163265],[0.6280645,41.616598],[0.632092,41.6203246]]] } },
+      { "type": "Feature", "properties": { "Name": "Príncep de Viana-Clot" }, "geometry": { "type": "Polygon", "coordinates": [[[0.6268086,41.6221622],[0.6290704,41.6195133],[0.630616,41.6190342],[0.6320484,41.620415],[0.6304275,41.6226413],[0.6306914,41.6228667],[0.6297113,41.6235993],[0.6279018,41.6245011],[0.6264694,41.6249519],[0.6226551,41.6256393],[0.619876,41.6258403],[0.6161751,41.625223],[0.6195111,41.624148],[0.6200534,41.6232829],[0.6179932,41.6216658],[0.6194096,41.6191439],[0.6268086,41.6221622]]] } },
+      { "type": "Feature", "properties": { "Name": "Pardinyes" }, "geometry": { "type": "Polygon", "coordinates": [[[0.6340444,41.6255307],[0.6323454,41.6241155],[0.6315201,41.6250953],[0.6297284,41.6236328],[0.630764,41.6228411],[0.6305051,41.6226299],[0.6321899,41.620409],[0.6356657,41.6180866],[0.6362105,41.6186568],[0.6377902,41.6189418],[0.6394789,41.6199599],[0.6408408,41.6213038],[0.6400237,41.6226069],[0.6405684,41.6231363],[0.641549,41.6228512],[0.6427474,41.6247651],[0.6420937,41.6268418],[0.6426927,41.6289241],[0.6424702,41.6319178],[0.6432119,41.6335255],[0.6420994,41.6341353],[0.6396517,41.6319733],[0.6378357,41.630317],[0.6380512,41.6301881],[0.6360561,41.6278496],[0.6340444,41.6255307]]] } },
+      { "type": "Feature", "properties": { "Name": "Balàfia" }, "geometry": { "type": "Polygon", "coordinates": [[[0.6210594,41.6342954],[0.6223206,41.6295427],[0.6228987,41.6258111],[0.62684,41.6250254],[0.6296778,41.6237684],[0.6316747,41.625379],[0.6324104,41.6244755],[0.6337767,41.6255361],[0.637718,41.6300926],[0.6375078,41.6302105],[0.6396196,41.6321217],[0.632222,41.6351297],[0.6320303,41.6332676],[0.6326461,41.6318869],[0.6316198,41.6315033],[0.6309527,41.632654],[0.630029,41.632654],[0.6294645,41.6339196],[0.6264369,41.6331909],[0.6259237,41.6349552],[0.6210594,41.6342954]]] } },
+      { "type": "Feature", "properties": { "Name": "Universitat" }, "geometry": { "type": "Polygon", "coordinates": [[[0.6189995,41.6193098],[0.6177808,41.6189014],[0.6153855,41.6196239],[0.6139566,41.6178646],[0.6134103,41.6163252],[0.6164361,41.6160424],[0.6152174,41.61466],[0.6132422,41.6139374],[0.6143349,41.6119265],[0.6161419,41.6118008],[0.6179489,41.6120522],[0.6196719,41.6120208],[0.6194618,41.6124607],[0.6208906,41.615791],[0.6189995,41.6193098]]] } },
+      { "type": "Feature", "properties": { "Name": "Camp d'Esports Joc de la Bola" }, "geometry": { "type": "Polygon", "coordinates": [[[0.6140452,41.6243445],[0.6160752,41.6251032],[0.6193376,41.6240735],[0.6198814,41.6232877],[0.6177789,41.6216347],[0.6190114,41.6194126],[0.6178152,41.6190061],[0.6153502,41.6197378],[0.6138277,41.6179222],[0.6133565,41.6164317],[0.6114715,41.6166485],[0.611399,41.6157271],[0.6075566,41.6155103],[0.6076291,41.6164859],[0.6079554,41.6176783],[0.6083541,41.6188164],[0.6076291,41.6192229],[0.6097316,41.6212824],[0.6108553,41.6223393],[0.6123778,41.6233148],[0.6140452,41.6243445]]] } },
+      { "type": "Feature", "properties": { "Name": "Mariola" }, "geometry": { "type": "Polygon", "coordinates": [[[0.6075197,41.6154427],[0.6115342,41.6156515],[0.611604,41.6165649],[0.6133145,41.61633],[0.6133319,41.6162517],[0.6162642,41.6159907],[0.6151646,41.6147119],[0.6130876,41.6139551],[0.6142919,41.6118411],[0.6167529,41.6094268],[0.6168576,41.6083045],[0.6044169,41.6018515],[0.6013999,41.6003874],[0.6010147,41.6006754],[0.6075303,41.6041076],[0.6049947,41.6060276],[0.6036787,41.6051156],[0.6025553,41.6061236],[0.6043528,41.6074436],[0.6053799,41.6067716],[0.6102586,41.6098434],[0.6084003,41.6102116],[0.6071493,41.6120822],[0.6075197,41.6154427]]] } }
+    ]
+  };
+
+  function crearId(nombre) {
+    return nombre.toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+  }
+
+  /* ================= 2. GRUPS DEMOGRÀFICS RELLEVANTS ================= */
+  const nombresGrupos = {
+    veins_gent_gran: 'Veïns i Gent Gran (Descans)',
+    joves_estudiants: 'Joves i Estudiants UdL',
+    comerc_hostaleria: 'Comerç Local i Hostaleria',
+    seguretat_nocturna: 'Dones i Mobilitat Nocturna',
+    families_accessibilitat: 'Famílies i Mobilitat Reduïda'
+  };
+
+  /* ================= 3. ESTAT REAL (AJUNTAMENT) ================= */
+  function crearEstadoInicial() {
+    return {
+      barrios: {
+        'instituts': {
+          nombre: 'Instituts',
+          resumen: 'Zona educativa i residencial tranquil·la; flux concentrat en horaris escolars.',
+          grupos: { veins_gent_gran: 72, joves_estudiants: 68, comerc_hostaleria: 60, seguretat_nocturna: 66, families_accessibilitat: 74 },
+          temas: { soroll: 'Baix (28%)', activitat: '62%', seguretat: '74%', neteja: '78%' },
+          recomendaciones: [
+            { id: 'rec-inst-1', tipo: 'MANTENIR', hora: '08:30', texto: 'Mantenir els camins escolars segurs i la pacificació entorn dels instituts.', accionTexto: 'Confirmar manteniment', deltas: { veins_gent_gran: 2, families_accessibilitat: 2 } }
+          ]
+        },
+        'cappont': {
+          nombre: 'Cappont',
+          resumen: 'Campus universitari UdL i zona d’oci vora el riu Segre i Camps Elisis.',
+          grupos: { veins_gent_gran: 50, joves_estudiants: 78, comerc_hostaleria: 74, seguretat_nocturna: 55, families_accessibilitat: 68 },
+          temas: { soroll: 'Mitjà-Alt (62%)', activitat: '80%', seguretat: '61%', neteja: '60%' },
+          recomendaciones: [
+            { id: 'rec-cap-1', tipo: 'AFEGIR', hora: '23:30', texto: 'Afegir reforç de neteja i contenidors acústics als Camps Elisis els dijous universitaris.', accionTexto: 'Aplicar reforç (+8% Veïns)', deltas: { veins_gent_gran: 8, comerc_hostaleria: 2 } }
+          ]
+        },
+        'centre-historic': {
+          nombre: 'Centre històric',
+          resumen: 'Alta densitat nocturna, carrers estrets i queixes veïnals per soroll i percepció de seguretat.',
+          grupos: { veins_gent_gran: 34, joves_estudiants: 62, comerc_hostaleria: 58, seguretat_nocturna: 38, families_accessibilitat: 45 },
+          temas: { soroll: 'Crític (84%)', activitat: '66%', seguretat: '42%', neteja: '49%' },
+          recomendaciones: [
+            { id: 'rec-ch-1', tipo: 'MANTENIR', hora: '22:30', texto: 'Mantenir la presència d’agents cívics i mediació nocturna a les places.', accionTexto: 'Mantenir dispositiu (+4% Veïns)', deltas: { veins_gent_gran: 4, seguretat_nocturna: 4 } },
+            { id: 'rec-ch-2', tipo: 'AFEGIR', hora: '23:00', texto: 'Afegir enllumenat LED de reforç als trams foscos d’accés.', accionTexto: 'Afegir enllumenat (+14% Seguretat)', deltas: { seguretat_nocturna: 14, veins_gent_gran: 6 } }
+          ]
+        },
+        'rambla-ferran-estacio': {
+          nombre: 'Rambla Ferran-Estació',
+          resumen: 'Eix de mobilitat principal i estació Lleida-Pirineus; trànsit i pas constant.',
+          grupos: { veins_gent_gran: 54, joves_estudiants: 60, comerc_hostaleria: 72, seguretat_nocturna: 52, families_accessibilitat: 58 },
+          temas: { soroll: 'Mitjà (56%)', activitat: '76%', seguretat: '57%', neteja: '65%' },
+          recomendaciones: [
+            { id: 'rec-rf-1', tipo: 'MANTENIR', hora: '18:00', texto: 'Mantenir la regulació semafòrica i prioritat bus-taxi a l’estació.', accionTexto: 'Mantenir flux actual', deltas: { families_accessibilitat: 3 } }
+          ]
+        },
+        'princep-de-viana-clot': {
+          nombre: 'Príncep de Viana-Clot',
+          resumen: 'Barri comercial i residencial molt dens amb alta activitat diürna.',
+          grupos: { veins_gent_gran: 56, joves_estudiants: 61, comerc_hostaleria: 75, seguretat_nocturna: 59, families_accessibilitat: 55 },
+          temas: { soroll: 'Mitjà (52%)', activitat: '78%', seguretat: '63%', neteja: '66%' },
+          recomendaciones: [
+            { id: 'rec-pv-1', tipo: 'AFEGIR', hora: '11:00', texto: 'Afegir zones de càrrega/descàrrega intel·ligents per alliberar voreres.', accionTexto: 'Millorar accessibilitat (+8%)', deltas: { families_accessibilitat: 8, comerc_hostaleria: 3 } }
+          ]
+        },
+        'pardinyes': {
+          nombre: 'Pardinyes',
+          resumen: 'Zona residencial i parcs urbans amb molt bona convivència veïnal.',
+          grupos: { veins_gent_gran: 78, joves_estudiants: 64, comerc_hostaleria: 68, seguretat_nocturna: 74, families_accessibilitat: 76 },
+          temas: { soroll: 'Baix (24%)', activitat: '65%', seguretat: '78%', neteja: '80%' },
+          recomendaciones: [
+            { id: 'rec-par-1', tipo: 'MANTENIR', hora: '17:00', texto: 'Mantenir les polítiques actuals: el barri presenta un equilibri òptim entre tots els col·lectius.', accionTexto: 'Mantenir estat actual', deltas: { veins_gent_gran: 1, joves_estudiants: 1 } }
+          ]
+        },
+        'balafia': {
+          nombre: 'Balàfia',
+          resumen: 'Barri residencial familiar amb teixit associatiu actiu i convivència estable.',
+          grupos: { veins_gent_gran: 75, joves_estudiants: 63, comerc_hostaleria: 66, seguretat_nocturna: 71, families_accessibilitat: 73 },
+          temas: { soroll: 'Baix (27%)', activitat: '64%', seguretat: '75%', neteja: '77%' },
+          recomendaciones: [
+            { id: 'rec-bal-1', tipo: 'MANTENIR', hora: '12:00', texto: 'Mantenir l’agenda cultural de centre cívic i el manteniment de places.', accionTexto: 'Mantenir model de barri', deltas: { veins_gent_gran: 2 } }
+          ]
+        },
+        'universitat': {
+          nombre: 'Universitat',
+          resumen: 'Eix Ricard Viñes - Zona Alta: alta concentració de terrasses, comerç i oci nocturn.',
+          grupos: { veins_gent_gran: 42, joves_estudiants: 76, comerc_hostaleria: 82, seguretat_nocturna: 54, families_accessibilitat: 52 },
+          temas: { soroll: 'Alt (76%)', activitat: '86%', seguretat: '60%', neteja: '58%' },
+          recomendaciones: [
+            { id: 'rec-uni-1', tipo: 'AFEGIR', hora: '00:00', texto: 'Afegir sensors acústics i control d’aforament a les terrasses de Ricard Viñes.', accionTexto: 'Aplicar control soroll (+10% Veïns)', deltas: { veins_gent_gran: 10, comerc_hostaleria: -3 } }
+          ]
+        },
+        'camp-d-esports-joc-de-la-bola': {
+          nombre: "Camp d'Esports Joc de la Bola",
+          resumen: 'Zona esportiva i residencial; pics d’afluència puntuals els dies de partit.',
+          grupos: { veins_gent_gran: 70, joves_estudiants: 72, comerc_hostaleria: 67, seguretat_nocturna: 69, families_accessibilitat: 66 },
+          temas: { soroll: 'Baix-Mitjà (35%)', activitat: '70%', seguretat: '73%', neteja: '74%' },
+          recomendaciones: [
+            { id: 'rec-ce-1', tipo: 'MANTENIR', hora: '19:00', texto: 'Mantenir el pla de mobilitat els dies de partit al Camp d’Esports.', accionTexto: 'Mantenir operatiu', deltas: { families_accessibilitat: 2 } }
+          ]
+        },
+        'mariola': {
+          nombre: 'Mariola',
+          resumen: 'Prioritat d’intervenció social, millora d’espai públic, accessibilitat i il·luminació.',
+          grupos: { veins_gent_gran: 44, joves_estudiants: 50, comerc_hostaleria: 48, seguretat_nocturna: 41, families_accessibilitat: 46 },
+          temas: { soroll: 'Mitjà (50%)', activitat: '52%', seguretat: '44%', neteja: '48%' },
+          recomendaciones: [
+            { id: 'rec-mar-1', tipo: 'AFEGIR', hora: '21:30', texto: 'Afegir programes esportius juvenils i renovació integral d’enllumenat públic.', accionTexto: 'Impulsar pla integral (+12%)', deltas: { joves_estudiants: 12, seguretat_nocturna: 12, veins_gent_gran: 8 } }
+          ]
+        }
+      },
+      propuestas: [
+        {
+          id: 'prop-1',
+          titulo: 'Ampliació horari terrasses Ricard Viñes',
+          autor: 'Associació Hostalers Zona Alta',
+          esPropiaJugador: false,
+          hora: '00:30',
+          barrioId: 'universitat',
+          barrioNombre: 'Universitat',
+          votosFavor: 34,
+          votosContra: 29,
+          desc: 'Allargar el tancament de terrasses fins a les 00:30h els divendres i dissabtes.',
+          impactoTexto: 'Comerç +12% · Joves +10% · Veïns -18%',
+          deltas: { veins_gent_gran: -18, joves_estudiants: 10, comerc_hostaleria: 12, seguretat_nocturna: -4, families_accessibilitat: -5 }
+        },
+        {
+          id: 'prop-2',
+          titulo: 'Festival Música Urbana Camps Elisis',
+          autor: 'Consell Estudiants UdL',
+          esPropiaJugador: false,
+          hora: '23:00',
+          barrioId: 'cappont',
+          barrioNombre: 'Cappont',
+          votosFavor: 64,
+          votosContra: 18,
+          desc: 'Concert a l’aire lliure amb foodtrucks i sessió DJ fins a mitjanit.',
+          impactoTexto: 'Joves +20% · Comerç +8% · Veïns -14%',
+          deltas: { veins_gent_gran: -14, joves_estudiants: 20, comerc_hostaleria: 8, seguretat_nocturna: -3, families_accessibilitat: 0 }
+        },
+        {
+          id: 'prop-3',
+          titulo: 'Corredor lluminós i pacificat',
+          autor: 'Veïnes Centre Històric',
+          esPropiaJugador: false,
+          hora: '22:30',
+          barrioId: 'centre-historic',
+          barrioNombre: 'Centre històric',
+          votosFavor: 81,
+          votosContra: 6,
+          desc: 'Instal·lació de punts de llum LED intel·ligents i restricció de vehicles nocturns.',
+          impactoTexto: 'Seguretat Nit +18% · Veïns +10% · Famílies +12%',
+          deltas: { veins_gent_gran: 10, joves_estudiants: 2, comerc_hostaleria: 4, seguretat_nocturna: 18, families_accessibilitat: 12 }
+        },
+        {
+          id: 'prop-4',
+          titulo: 'Rehabilitació pista esportiva i llum',
+          autor: 'Entitats Juvenils Mariola',
+          esPropiaJugador: false,
+          hora: '20:30',
+          barrioId: 'mariola',
+          barrioNombre: 'Mariola',
+          votosFavor: 53,
+          votosContra: 7,
+          desc: 'Obertura de pista poliesportiva il·luminada amb dinamitzadors juvenils.',
+          impactoTexto: 'Joves +16% · Seguretat Nit +11% · Veïns +7%',
+          deltas: { veins_gent_gran: 7, joves_estudiants: 16, comerc_hostaleria: 4, seguretat_nocturna: 11, families_accessibilitat: 6 }
+        }
+      ],
+      feedbackReal: [
+        {
+          id: 'fb-2w-1',
+          titulo: 'Pas de vianants elevat i semàfor acústic a Prat de la Riba',
+          barrioId: 'princep-de-viana-clot',
+          barrioNombre: 'Príncep de Viana-Clot',
+          hora: '11:30',
+          diasConsulta: 14,
+          votosFavor: 142,
+          votosContra: 19,
+          resumenComentarios: '“Molt suport de famílies amb cotxets i gent gran; el comerç valora positivament la seguretat.”',
+          deltas: { veins_gent_gran: 8, families_accessibilitat: 14, comerc_hostaleria: 4 }
+        },
+        {
+          id: 'fb-2w-2',
+          titulo: 'Tancament nocturn de pistes esportives a partir de les 22:00h',
+          barrioId: 'pardinyes',
+          barrioNombre: 'Pardinyes',
+          hora: '22:00',
+          diasConsulta: 14,
+          votosFavor: 96,
+          votosContra: 48,
+          resumenComentarios: '“Els veïns celebren la reducció de soroll nocturn, tot i que part del jovent demana alternatives.”',
+          deltas: { veins_gent_gran: 10, joves_estudiants: -8, families_accessibilitat: 4 }
+        },
+        {
+          id: 'fb-2w-3',
+          titulo: 'Reforç de bus nocturn (Línia N1) fins a les 03:00h els caps de setmana',
+          barrioId: 'cappont',
+          barrioNombre: 'Cappont',
+          hora: '01:30',
+          diasConsulta: 14,
+          votosFavor: 188,
+          votosContra: 12,
+          resumenComentarios: '“Consens quasi unànime entre estudiants i dones treballadores per tornar segures a casa.”',
+          deltas: { seguretat_nocturna: 16, joves_estudiants: 14, veins_gent_gran: 3 }
+        }
+      ],
+      historial: []
+    };
+  }
+
+  let estadoReal = crearEstadoInicial();
+  let estadoJugador = null;
+
+  // Registre de l'últim canvi aplicat per ressaltar-lo visualment (+x% / -x%)
+  let ultimoCambioReal = null;    // { scope: 'global' | barrioId, deltas: {...} }
+  let ultimoCambioJugador = null; // { scope: 'global' | barrioId, deltas: {...} }
+
+  /* ================= 4. MOTOR D'IA ================= */
+  async function evaluarPropuestaConIA(texto, barrioNombre, hora, tipoFallback) {
+    const preset = presetsEventos[tipoFallback];
+    if (!GEMINI_API_KEY) {
+      const [h] = (hora || '12:00').split(':').map(Number);
+      const esNit = (h >= 21 || h < 6);
+      const deltas = { ...preset.deltas };
+      if (tipoFallback === 'concert' && !esNit) deltas.veins_gent_gran = -5;
+
+      return {
+        deltas,
+        analisis: `🤖 Anàlisi IA (${barrioNombre}, ${hora}h): ${preset.analisis} ${esNit ? 'L’horari nocturn amplifica l’impacte en descans i seguretat.' : 'En horari diürn l’absorció veïnal és més favorable.'}`
+      };
+    }
+
+    try {
+      const prompt = `Ets un expert urbanista de la Paeria de Lleida. Avalua aquesta proposta al barri "${barrioNombre}" a les ${hora}h: "${texto}".
+      Retorna NOMÉS un JSON vàlid amb aquesta estructura exacta (nombres enters entre -20 i 20):
+      {"deltas":{"veins_gent_gran":0,"joves_estudiants":0,"comerc_hostaleria":0,"seguretat_nocturna":0,"families_accessibilitat":0},"analisis":"Frase curta de 2 línies en català explicant l'impacte real a Lleida."}`;
+
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      });
+      const data = await resp.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (rawText) {
+        const parsed = JSON.parse(rawText);
+        return { deltas: parsed.deltas, analisis: `🤖 IA Gemini: ${parsed.analisis}` };
+      }
+    } catch (err) {
+      console.warn('Usant motor local per error de xarxa IA:', err);
+    }
+
+    return { deltas: { ...preset.deltas }, analisis: preset.analisis };
+  }
+
+  /* ================= 5. NAVEGACIÓ PANTALLA PRINCIPAL I SUBMENÚ CIUTADÀ ================= */
+  function abrirMenuCiutada() {
+    document.getElementById('landing-screen').classList.add('oculto');
+    document.getElementById('ciutada-menu-screen').classList.remove('oculto');
+  }
+
+  function volverAPrincipal() {
+    document.getElementById('ciutada-menu-screen').classList.add('oculto');
+    document.getElementById('landing-screen').classList.remove('oculto');
+  }
+
+  /* ================= 6. PROPOSTES FORMALS CIUTADANES ================= */
+  function abrirModalPropostaFormal() {
+    rellenarSelectBarrios('formal-barrio');
+    document.getElementById('formal-titulo').value = '';
+    document.getElementById('formal-desc').value = '';
+    document.getElementById('modal-proposta-formal').classList.add('abierto');
+  }
+
+  async function guardarPropostaFormal() {
+    const barrioId = document.getElementById('formal-barrio').value;
+    const hora = document.getElementById('formal-hora').value || '20:00';
+    const ambito = document.getElementById('formal-ambito').value;
+    const titulo = document.getElementById('formal-titulo').value.trim();
+    const desc = document.getElementById('formal-desc').value.trim();
+
+    if (!titulo) {
+      alert('Escriu un títol per a la proposta.');
+      return;
+    }
+
+    const barrioObj = estadoReal.barrios[barrioId];
+    const evalIA = await evaluarPropuestaConIA(`${titulo}. ${desc}`, barrioObj.nombre, hora, ambito);
+
+    const nuevaProp = {
+      id: 'prop-ciut-' + Date.now(),
+      titulo: titulo,
+      autor: 'Iniciativa Ciutadana',
+      esPropiaJugador: false,
+      hora: hora,
+      barrioId: barrioId,
+      barrioNombre: barrioObj.nombre,
+      votosFavor: 1,
+      votosContra: 0,
+      yaVotadaPorUsuario: false,
+      desc: desc || presetsEventos[ambito].nombre,
+      impactoTexto: Object.entries(evalIA.deltas)
+        .filter(([, v]) => v !== 0)
+        .map(([k, v]) => `${nombresGrupos[k].split(' ')[0]} ${v > 0 ? '+' + v : v}%`)
+        .join(' · '),
+      deltas: evalIA.deltas
+    };
+
+    estadoReal.propuestas.unshift(nuevaProp);
+    cerrarModales();
+    alert('✅ Proposta formal enviada! Entra en consulta ciutadana de 2 setmanes (sense percentatges visibles per no condicionar el vot).');
+  }
+
+  function abrirModalValorarPropostes() {
+    renderListaValoracionCiutadana();
+    document.getElementById('modal-valorar-propostes').classList.add('abierto');
+  }
+
+  function renderListaValoracionCiutadana() {
+    const cont = document.getElementById('lista-valoracion-ciutadana');
+    if (estadoReal.propuestas.length === 0) {
+      cont.innerHTML = `<p style="font-size:13px; color:#9ca3af;">No hi ha propostes formals pendents en aquest moment.</p>`;
+      return;
+    }
+
+    cont.innerHTML = estadoReal.propuestas.map(p => `
+      <div class="val-card">
+        <span class="propuesta-titulo">${p.titulo}</span>
+        <div class="propuesta-meta">
+          <span class="badge-barrio">📍 ${p.barrioNombre}</span>
+          <span class="badge-hora">🕒 ${p.hora}h</span>
+          <span class="badge-autor">👤 ${p.autor}</span>
+        </div>
+        <p class="propuesta-desc" style="margin-bottom:0;">${p.desc}</p>
+        ${p.yaVotadaPorUsuario
+          ? `<div style="margin-top:9px; font-size:12px; color:#4ade80; font-weight:700;">✓ Vot registrat (resultats ocults fins a tancar les 2 setmanes de consulta)</div>`
+          : `<div class="val-votes">
+              <button class="btn-vote-up" onclick="votarPropuestaFormal('${p.id}', true)">👍 Hi dono suport</button>
+              <button class="btn-vote-down" onclick="votarPropuestaFormal('${p.id}', false)">👎 No hi estic d'acord</button>
+            </div>`
+        }
+      </div>
+    `).join('');
+  }
+
+  function votarPropuestaFormal(propId, aFavor) {
+    const prop = estadoReal.propuestas.find(p => p.id === propId);
+    if (!prop || prop.yaVotadaPorUsuario) return;
+    if (aFavor) prop.votosFavor += 1;
+    else prop.votosContra += 1;
+    prop.yaVotadaPorUsuario = true;
+    renderListaValoracionCiutadana();
+  }
+
+  /* ================= 7. VARIABLES DE NAVEGACIÓ I ESTAT ================= */
+  let modoActual = null;
+  let barrioSeleccionado = null;
+  let viendoRealidadEnJugador = false;
+  let horaActualMapa = '12:00';
+  let rotacionActiva = null;
+  let tabHistorialActual = 'VALIDADA';
+  const centrosBarrios = {};
+  const markersPorId = {};
+
+  function obtenerEstadoActivo() {
+    if (modoActual === 'AJUNTAMENT') return estadoReal;
+    if (modoActual === 'JUGADOR') {
+      return viendoRealidadEnJugador ? estadoReal : estadoJugador;
+    }
+    return estadoReal;
+  }
+
+  function calcularMediaBarrio(barrioObj) {
+    const vals = Object.values(barrioObj.grupos);
+    return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+  }
+
+  function calcularOverviewGlobal(estado) {
+    const keys = Object.keys(nombresGrupos);
+    const barriosList = Object.values(estado.barrios);
+    const globalGrupos = {};
+    keys.forEach(k => {
+      const suma = barriosList.reduce((acc, b) => acc + b.grupos[k], 0);
+      globalGrupos[k] = Math.round(suma / barriosList.length);
+    });
+    return globalGrupos;
+  }
+
+  function calcularNotaJugador() {
+    if (!estadoJugador) return 0;
+    const g = calcularOverviewGlobal(estadoJugador);
+    const vals = Object.values(g);
+    const media = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const gruposCriticos = vals.filter(v => v < 40).length;
+    const penalizacion = gruposCriticos * 7;
+    return Math.max(0, Math.min(100, Math.round(media - penalizacion)));
+  }
+
+  function calcularNivelConflictoMapa(barrioObj) {
+    const media = calcularMediaBarrio(barrioObj);
+    return Math.max(0.05, Math.min(0.98, 1 - (media / 100)));
+  }
+
+  function entrarModo(modo) {
+    modoActual = modo;
+    barrioSeleccionado = null;
+    viendoRealidadEnJugador = false;
+
+    if (modo === 'JUGADOR') {
+      estadoJugador = JSON.parse(JSON.stringify(estadoReal));
+      ultimoCambioJugador = null;
+    } else {
+      ultimoCambioReal = null;
+    }
+
+    document.getElementById('landing-screen').classList.add('oculto');
+    document.getElementById('ciutada-menu-screen').classList.add('oculto');
+    document.getElementById('sidebar-panel').classList.add('activa');
+
+    const jugTop = document.getElementById('jug-top-bar');
+    const sbHeader = document.getElementById('sb-header');
+
+    if (modo === 'AJUNTAMENT') {
+      jugTop.classList.remove('visible');
+      sbHeader.className = 'sb-header';
+      document.getElementById('sb-titulo-modo').innerText = '🏛️ Ajuntament · Paeria';
+      document.getElementById('sb-badge-estado').innerText = 'Gestió Real';
+    } else {
+      jugTop.classList.add('visible');
+      setVistaRealidadJugador(false);
+    }
+
+    aplicarHoraAlMapa('12:00');
+    actualizarColoresMapa();
+    renderVistaActual();
+    map.resize();
+  }
+
+  function logOut() {
+    modoActual = null;
+    barrioSeleccionado = null;
+    viendoRealidadEnJugador = false;
+    document.getElementById('sidebar-panel').classList.remove('activa');
+    document.getElementById('jug-top-bar').classList.remove('visible');
+    document.getElementById('ciutada-menu-screen').classList.add('oculto');
+    document.getElementById('landing-screen').classList.remove('oculto');
+  }
+
+  function setVistaRealidadJugador(verRealidad) {
+    if (modoActual !== 'JUGADOR') return;
+    viendoRealidadEnJugador = verRealidad;
+
+    const btnJoc = document.getElementById('btn-switch-joc');
+    const btnReal = document.getElementById('btn-switch-realitat');
+    const sbHeader = document.getElementById('sb-header');
+    const badge = document.getElementById('sb-badge-estado');
+
+    if (viendoRealidadEnJugador) {
+      btnJoc.className = 'switch-opt';
+      btnReal.className = 'switch-opt activo-realitat';
+      sbHeader.className = 'sb-header modo-realitat-consulta';
+      document.getElementById('sb-titulo-modo').innerText = '🏛️ Ciutat Real (Comparativa)';
+      badge.innerText = 'Realitat vs La meva ciutat';
+    } else {
+      btnJoc.className = 'switch-opt activo-joc';
+      btnReal.className = 'switch-opt';
+      sbHeader.className = 'sb-header modo-jugador';
+      document.getElementById('sb-titulo-modo').innerText = '🎮 La Meva Partida';
+      badge.innerText = 'Decisions actives';
+    }
+
+    actualizarColoresMapa();
+    renderVistaActual();
+  }
+
+  function seleccionarCiudadGlobal() {
+    barrioSeleccionado = null;
+    if (rotacionActiva) cancelAnimationFrame(rotacionActiva);
+    Object.values(markersPorId).forEach(el => el.classList.remove('seleccionado'));
+
+    map.flyTo({
+      center: [0.6250, 41.6175],
+      zoom: 14.3,
+      pitch: 58,
+      bearing: -15,
+      speed: 0.9
+    });
+
+    document.getElementById('panel-titulo').innerText = 'Lleida 3D · Vista General';
+    document.getElementById('panel-desc').innerText = 'Fes clic sobre qualsevol barri del mapa per veure el seu detall o gestiona les propostes a la barra dreta.';
+    renderVistaActual();
+  }
+
+  /* ================= 8. RENDERITZAT DE LA SIDEBAR (AMB DELTES VISUALS) ================= */
+  function renderVistaActual() {
+    const estado = obtenerEstadoActivo();
+    const esModoSoloLectura = (modoActual === 'JUGADOR' && viendoRealidadEnJugador);
+
+    if (modoActual === 'JUGADOR') {
+      const nota = calcularNotaJugador();
+      const notaEl = document.getElementById('jug-nota-valor');
+      notaEl.innerText = `${nota}%`;
+      notaEl.style.color = nota < 45 ? '#f87171' : nota < 65 ? '#fbbf24' : '#4ade80';
+    }
+
+    const btnTornar = document.getElementById('btn-tornar-ciutat');
+    if (barrioSeleccionado) {
+      const bObj = estado.barrios[barrioSeleccionado];
+      document.getElementById('scope-nombre').innerText = `Barri: ${bObj.nombre}`;
+      document.getElementById('titulo-overview').innerText = `Overview Barri · ${bObj.nombre}`;
+      document.getElementById('titulo-pendents').innerText = `Pendents (${bObj.nombre})`;
+      btnTornar.style.display = 'inline-block';
+    } else {
+      document.getElementById('scope-nombre').innerText = 'Tota la Ciutat (Lleida)';
+      document.getElementById('titulo-overview').innerText = 'Overview Ciutat · Col·lectius';
+      document.getElementById('titulo-pendents').innerText = 'Propostes pendents';
+      btnTornar.style.display = 'none';
+    }
+
+    // Dades actuals (Ciutat o Barri)
+    const gruposData = barrioSeleccionado
+      ? estado.barrios[barrioSeleccionado].grupos
+      : calcularOverviewGlobal(estado);
+
+    // Calculem els deltes a ressaltar:
+    // 1) Si estem a "Realitat" dins del Joc -> diferència entre la Realitat i la nostra ciutat (estadoReal - estadoJugador)
+    // 2) Si no -> l'últim canvi aplicat en el mode actiu
+    let deltesMostrar = {};
+    const diffLegend = document.getElementById('diff-legend-container');
+
+    if (esModoSoloLectura) {
+      const gruposJugador = barrioSeleccionado
+        ? estadoJugador.barrios[barrioSeleccionado].grupos
+        : calcularOverviewGlobal(estadoJugador);
+
+      Object.keys(gruposData).forEach(k => {
+        const diff = gruposData[k] - gruposJugador[k];
+        if (diff !== 0) deltesMostrar[k] = diff;
+      });
+      diffLegend.innerHTML = `<div class="diff-legend">Comparant <strong>Ciutat Real</strong> respecte a la teva partida (ex: <strong>+5%</strong> significa que la realitat està un 5% per sobre de la teva ciutat).</div>`;
+    } else {
+      diffLegend.innerHTML = '';
+      const ult = (modoActual === 'AJUNTAMENT') ? ultimoCambioReal : ultimoCambioJugador;
+      if (ult && (!barrioSeleccionado || ult.barrioId === barrioSeleccionado)) {
+        deltesMostrar = ult.deltas || {};
+      }
+    }
+
+    const entradasGrupos = Object.entries(gruposData);
+    const critico = [...entradasGrupos].sort((a, b) => a[1] - b[1])[0];
+    document.getElementById('tag-critico-overview').innerText = `Crític: ${nombresGrupos[critico[0]].split(' ')[0]} (${critico[1]}%)`;
+
+    document.getElementById('lista-grupos').innerHTML = entradasGrupos.map(([key, val]) => {
+      const color = val < 45 ? '#ef4444' : val < 65 ? '#f59e0b' : '#22c55e';
+      const delta = deltesMostrar[key] || 0;
+      const rowClass = delta > 0 ? 'changed-pos' : delta < 0 ? 'changed-neg' : '';
+      const deltaBadge = delta !== 0
+        ? `<span class="delta-pill ${delta > 0 ? 'pos' : 'neg'}">(${delta > 0 ? '+' + delta : delta}%)</span>`
+        : '';
+
+      return `
+        <div class="grupo-row ${rowClass}">
+          <div class="grupo-label">
+            <span>${nombresGrupos[key]}</span>
+            <span class="val-cluster">
+              <strong style="color:${color}">${val}%</strong>
+              ${deltaBadge}
+            </span>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill" style="width:${val}%; background:${color};"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const temasObj = barrioSeleccionado
+      ? estado.barrios[barrioSeleccionado].temas
+      : { soroll: 'Mitjà-Alt (56%)', activitat: '71%', seguretat: '64%', neteja: '66%' };
+
+    document.getElementById('lista-temas').innerHTML = `
+      <div class="tema-pill"><span style="color:#9ca3af">🔊 Soroll</span><strong>${temasObj.soroll}</strong></div>
+      <div class="tema-pill"><span style="color:#9ca3af">🏪 Activitat</span><strong>${temasObj.activitat}</strong></div>
+      <div class="tema-pill"><span style="color:#9ca3af">🛡️ Seguretat</span><strong>${temasObj.seguretat}</strong></div>
+      <div class="tema-pill"><span style="color:#9ca3af">🧹 Neteja</span><strong>${temasObj.neteja}</strong></div>
+    `;
+
+    // Botó "+ Afegir proposta" a dalt de la llista de PENDENTS (només al Joc actiu)
+    const btnAddTop = document.getElementById('btn-add-proposta-top');
+    if (modoActual === 'JUGADOR' && !esModoSoloLectura) {
+      btnAddTop.style.display = 'inline-flex';
+    } else {
+      btnAddTop.style.display = 'none';
+    }
+
+    const propuestasFiltradas = barrioSeleccionado
+      ? estado.propuestas.filter(p => p.barrioId === barrioSeleccionado)
+      : estado.propuestas;
+
+    document.getElementById('contador-propuestas').innerText = `${propuestasFiltradas.length}`;
+    const contProp = document.getElementById('lista-propuestas');
+
+    if (propuestasFiltradas.length === 0) {
+      contProp.innerHTML = `<p style="font-size:12px; color:#6b7280; margin:0;">No hi ha propostes pendents en aquesta vista.</p>`;
+    } else {
+      contProp.innerHTML = propuestasFiltradas.map(p => `
+        <div class="propuesta-card ${p.esPropiaJugador ? 'propia-jugador' : ''}">
+          <span class="propuesta-titulo">${p.titulo}</span>
+          <div class="propuesta-meta">
+            <span class="badge-barrio" onclick="volarABarrioPorId('${p.barrioId}')">📍 ${p.barrioNombre}</span>
+            <span class="badge-hora">🕒 ${p.hora}h</span>
+            <span class="badge-autor ${p.esPropiaJugador ? 'propia' : ''}">${p.esPropiaJugador ? 'La teva proposta' : p.autor}</span>
+          </div>
+          <p class="propuesta-desc">${p.desc}</p>
+          ${modoActual === 'AJUNTAMENT' ? `<div class="propuesta-impacto">Estimació IA: ${p.impactoTexto}</div>` : ''}
+          ${!esModoSoloLectura ? `
+            <div class="propuesta-actions">
+              <button class="btn-validar" onclick="resolverPropuesta('${p.id}', true)">✓ Validar</button>
+              <button class="btn-rechazar" onclick="resolverPropuesta('${p.id}', false)">✕ Rebutjar</button>
+            </div>
+          ` : `<div style="font-size:11px; color:#fbbf24;">Vista de consulta de la Ciutat Real</div>`}
+        </div>
+      `).join('');
+    }
+
+    // Recomanacions IA (Només Ajuntament)
+    const secRec = document.getElementById('seccion-recomendaciones');
+    if (modoActual === 'AJUNTAMENT') {
+      secRec.style.display = 'block';
+      let recsMostrar = [];
+      if (barrioSeleccionado) {
+        recsMostrar = estado.barrios[barrioSeleccionado].recomendaciones.map(r => ({ ...r, barrioId: barrioSeleccionado, barrioNombre: estado.barrios[barrioSeleccionado].nombre }));
+      } else {
+        Object.entries(estado.barrios).forEach(([bId, bObj]) => {
+          bObj.recomendaciones.forEach(r => recsMostrar.push({ ...r, barrioId: bId, barrioNombre: bObj.nombre }));
+        });
+        recsMostrar = recsMostrar.slice(0, 3);
+      }
+
+      document.getElementById('lista-recomendaciones').innerHTML = recsMostrar.map(r => `
+        <div class="rec-item ${r.tipo === 'MANTENIR' ? 'mantenir' : ''}">
+          <div class="rec-header">
+            <span class="rec-tag">${r.tipo} · ${r.barrioNombre}</span>
+            <span class="badge-hora">🕒 ${r.hora}h</span>
+          </div>
+          <div>${r.texto}</div>
+          <button class="btn-aplicar-rec" onclick="aplicarRecomendacionAjuntament('${r.barrioId}', '${r.id}')">${r.accionTexto}</button>
+        </div>
+      `).join('');
+    } else {
+      secRec.style.display = 'none';
+    }
+
+    // Footer buttons
+    const footer = document.getElementById('sb-footer-buttons');
+    const totalHist = estado.historial.length;
+    if (modoActual === 'AJUNTAMENT') {
+      footer.innerHTML = `
+        <div class="footer-row-btns">
+          <button class="btn-primary-sb" onclick="abrirModalSimulacion()">⚡ Nova actuació (Simular/Validar)</button>
+          <button class="btn-secondary-sb" onclick="abrirModalFeedback()">💬 Feedback (2 set.)</button>
+        </div>
+        <div class="footer-row-btns">
+          <button class="btn-secondary-sb" style="flex:1;" onclick="abrirModalHistorial()">📋 Validades / Rebutjades (${totalHist})</button>
+          <button class="btn-logout" style="width:auto; padding:8px 14px;" onclick="logOut()">Log out</button>
+        </div>
+      `;
+    } else {
+      footer.innerHTML = `
+        <div class="footer-row-btns">
+          <button class="btn-secondary-sb" style="flex:1;" onclick="abrirModalHistorial()">📋 Validades / Rebutjades (${totalHist})</button>
+          <button class="btn-logout" style="width:auto; padding:8px 14px;" onclick="logOut()">Log out</button>
+        </div>
+      `;
+    }
+  }
+
+  /* ================= 9. RESOLUCIÓ DE PROPOSTES I REGISTRE HISTÒRIC ================= */
+  function aplicarDeltasABarrio(estado, barrioId, deltas, registrarEnModo) {
+    const barrio = estado.barrios[barrioId];
+    if (!barrio) return;
+
+    const deltasRealesAplicados = {};
+    Object.entries(deltas).forEach(([k, delta]) => {
+      if (typeof barrio.grupos[k] === 'number') {
+        const previo = barrio.grupos[k];
+        const nuevo = Math.max(5, Math.min(100, previo + delta));
+        barrio.grupos[k] = nuevo;
+        const diff = nuevo - previo;
+        if (diff !== 0) deltasRealesAplicados[k] = diff;
+      }
+    });
+
+    const registro = { barrioId, deltas: deltasRealesAplicados };
+    if (registrarEnModo === 'AJUNTAMENT') {
+      ultimoCambioReal = registro;
+    } else if (registrarEnModo === 'JUGADOR') {
+      ultimoCambioJugador = registro;
+    }
+  }
+
+  function resolverPropuesta(propId, aprobada) {
+    const estado = obtenerEstadoActivo();
+    const idx = estado.propuestas.findIndex(p => p.id === propId);
+    if (idx === -1) return;
+
+    const prop = estado.propuestas[idx];
+    estado.propuestas.splice(idx, 1);
+
+    estado.historial.unshift({
+      titulo: prop.titulo,
+      barrioNombre: prop.barrioNombre,
+      hora: prop.hora,
+      origen: prop.esPropiaJugador ? 'Proposta pròpia' : prop.autor,
+      estado: aprobada ? 'VALIDADA' : 'REBUTJADA',
+      desc: prop.desc
+    });
+
+    aplicarHoraAlMapa(prop.hora, prop.titulo);
+    volarABarrioPorId(prop.barrioId);
+
+    if (aprobada) {
+      aplicarDeltasABarrio(estado, prop.barrioId, prop.deltas, modoActual);
+    } else if (modoActual === 'JUGADOR') {
+      aplicarDeltasABarrio(estado, prop.barrioId, { joves_estudiants: -3, comerc_hostaleria: -3, veins_gent_gran: 2 }, 'JUGADOR');
+    }
+
+    actualizarColoresMapa();
+    renderVistaActual();
+  }
+
+  function aplicarRecomendacionAjuntament(barrioId, recId) {
+    const barrio = estadoReal.barrios[barrioId];
+    const rec = barrio.recomendaciones.find(r => r.id === recId);
+    if (!rec) return;
+
+    aplicarDeltasABarrio(estadoReal, barrioId, rec.deltas, 'AJUNTAMENT');
+    estadoReal.historial.unshift({
+      titulo: `${rec.tipo}: ${rec.texto}`,
+      barrioNombre: barrio.nombre,
+      hora: rec.hora,
+      origen: 'Recomanació IA',
+      estado: 'VALIDADA',
+      desc: rec.accionTexto
+    });
+
+    aplicarHoraAlMapa(rec.hora, `${rec.tipo} (${barrio.nombre})`);
+    volarABarrioPorId(barrioId);
+    actualizarColoresMapa();
+    renderVistaActual();
+  }
+
+  /* ================= 10. MODALS ================= */
+  const presetsEventos = {
+    concert: {
+      nombre: 'Concert nocturn a l’aire lliure',
+      horaDefault: '23:00',
+      deltas: { veins_gent_gran: -18, joves_estudiants: 20, comerc_hostaleria: 14, seguretat_nocturna: -6, families_accessibilitat: -4 },
+      analisis: 'Incrementa molt l’activitat juvenil i comercial, però dispara el soroll nocturn i redueix el descans veïnal.'
+    },
+    llum: {
+      nombre: 'Reforç d’enllumenat i seguretat nocturna',
+      horaDefault: '22:00',
+      deltas: { veins_gent_gran: 8, joves_estudiants: 4, comerc_hostaleria: 5, seguretat_nocturna: 20, families_accessibilitat: 10 },
+      analisis: 'Millora notablement la percepció de seguretat femenina i nocturna sense generar molèsties acústiques.'
+    },
+    vianants: {
+      nombre: 'Pacificació de trànsit i accessibilitat',
+      horaDefault: '17:30',
+      deltas: { veins_gent_gran: 12, joves_estudiants: 5, comerc_hostaleria: 6, seguretat_nocturna: 7, families_accessibilitat: 18 },
+      analisis: 'Afavoreix les famílies, la mobilitat reduïda i el comerç local de proximitat.'
+    },
+    mercat: {
+      nombre: 'Fira de comerç local i cultura de dia',
+      horaDefault: '11:30',
+      deltas: { veins_gent_gran: 4, joves_estudiants: 8, comerc_hostaleria: 18, seguretat_nocturna: 5, families_accessibilitat: 3 },
+      analisis: 'Dinamitza el barri en horari diürn mantenint l’equilibri veïnal.'
+    }
+  };
+
+  function rellenarSelectBarrios(selectId) {
+    const sel = document.getElementById(selectId);
+    sel.innerHTML = Object.entries(estadoReal.barrios)
+      .map(([id, b]) => `<option value="${id}">${b.nombre}</option>`)
+      .join('');
+    if (barrioSeleccionado) sel.value = barrioSeleccionado;
+  }
+
+  function abrirModalSimulacion() {
+    rellenarSelectBarrios('sim-barrio');
+    document.getElementById('modal-simulacion').classList.add('abierto');
+    alCambiarTipoSimulacion();
+  }
+
+  function alCambiarTipoSimulacion() {
+    const tipo = document.getElementById('sim-tipo').value;
+    document.getElementById('sim-hora').value = presetsEventos[tipo].horaDefault;
+    actualizarPreviewSimulacion();
+  }
+
+  async function actualizarPreviewSimulacion() {
+    const barrioId = document.getElementById('sim-barrio').value;
+    const tipo = document.getElementById('sim-tipo').value;
+    const hora = document.getElementById('sim-hora').value || '12:00';
+    const custom = document.getElementById('sim-nombre-custom').value.trim();
+    const titulo = custom || presetsEventos[tipo].nombre;
+    const barrioNombre = estadoReal.barrios[barrioId]?.nombre || 'Lleida';
+
+    const luz = obtenerPresetPorHora(hora);
+    const evalIA = await evaluarPropuestaConIA(titulo, barrioNombre, hora, tipo);
+    document.getElementById('sim-preview-box').innerHTML =
+      `<strong>${luz.icono} Escenari a les ${hora}h (${luz.texto}):</strong><br>${evalIA.analisis}`;
+  }
+
+  async function ejecutarSimulacionAjuntament(validarRealmente) {
+    const barrioId = document.getElementById('sim-barrio').value;
+    const tipo = document.getElementById('sim-tipo').value;
+    const hora = document.getElementById('sim-hora').value || '12:00';
+    const custom = document.getElementById('sim-nombre-custom').value.trim();
+    const barrioObj = estadoReal.barrios[barrioId];
+    const titulo = custom || presetsEventos[tipo].nombre;
+
+    const evalIA = await evaluarPropuestaConIA(titulo, barrioObj.nombre, hora, tipo);
+
+    if (!validarRealmente) {
+      aplicarHoraAlMapa(hora, `SIMULACIÓ: ${titulo}`);
+      volarABarrioPorId(barrioId);
+      document.getElementById('panel-desc').innerText = `Mode Simulació (sense aplicar): ${evalIA.analisis}`;
+    } else {
+      aplicarDeltasABarrio(estadoReal, barrioId, evalIA.deltas, 'AJUNTAMENT');
+      estadoReal.historial.unshift({
+        titulo: titulo,
+        barrioNombre: barrioObj.nombre,
+        hora: hora,
+        origen: 'Iniciativa Ajuntament',
+        estado: 'VALIDADA',
+        desc: evalIA.analisis
+      });
+      aplicarHoraAlMapa(hora, `VALIDADA: ${titulo}`);
+      volarABarrioPorId(barrioId);
+      actualizarColoresMapa();
+      renderVistaActual();
+    }
+    cerrarModales();
+  }
+
+  function abrirModalFeedback() {
+    renderModalFeedback2Setmanes();
+    document.getElementById('modal-feedback').classList.add('abierto');
+  }
+
+  function renderModalFeedback2Setmanes() {
+    const lista = barrioSeleccionado
+      ? estadoReal.feedbackReal.filter(f => f.barrioId === barrioSeleccionado)
+      : estadoReal.feedbackReal;
+
+    const items = lista.length > 0 ? lista : estadoReal.feedbackReal;
+    const cont = document.getElementById('lista-feedback-real');
+
+    if (items.length === 0) {
+      cont.innerHTML = `<p style="font-size:13px; color:#9ca3af;">No hi ha propostes amb consulta tancada pendents de revisió.</p>`;
+      return;
+    }
+
+    cont.innerHTML = items.map(f => {
+      const totalVotos = f.votosFavor + f.votosContra;
+      const pctFavor = totalVotos > 0 ? Math.round((f.votosFavor / totalVotos) * 100) : 50;
+      const pctContra = 100 - pctFavor;
+      return `
+        <div class="feedback-item">
+          <div class="fb-top">
+            <span>📍 ${f.barrioNombre} · 🕒 ${f.hora}h</span>
+            <span>⏱️ Consulta tancada (${f.diasConsulta} dies)</span>
+          </div>
+          <strong style="display:block; margin-bottom:5px; color:#fff;">${f.titulo}</strong>
+          <div class="fb-quote">${f.resumenComentarios}</div>
+          <div class="fb-consensus-bar">
+            <div class="fb-consensus-fill" style="width:${pctFavor}%;"></div>
+          </div>
+          <div class="fb-stats">
+            <span style="color:#4ade80;">👍 ${pctFavor}% a favor (${f.votosFavor})</span>
+            <span style="color:#f87171;">👎 ${pctContra}% en contra (${f.votosContra})</span>
+          </div>
+          <div class="propuesta-actions">
+            <button class="btn-validar" onclick="resolverFeedback2Setmanes('${f.id}', true)">✓ Validar proposta</button>
+            <button class="btn-rechazar" onclick="resolverFeedback2Setmanes('${f.id}', false)">✕ Rebutjar</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function resolverFeedback2Setmanes(fbId, aprobada) {
+    const idx = estadoReal.feedbackReal.findIndex(f => f.id === fbId);
+    if (idx === -1) return;
+    const fb = estadoReal.feedbackReal[idx];
+    estadoReal.feedbackReal.splice(idx, 1);
+
+    estadoReal.historial.unshift({
+      titulo: fb.titulo,
+      barrioNombre: fb.barrioNombre,
+      hora: fb.hora,
+      origen: `Consulta 2 setmanes (${fb.votosFavor}👍 / ${fb.votosContra}👎)`,
+      estado: aprobada ? 'VALIDADA' : 'REBUTJADA',
+      desc: fb.resumenComentarios
+    });
+
+    if (aprobada) {
+      aplicarDeltasABarrio(estadoReal, fb.barrioId, fb.deltas, 'AJUNTAMENT');
+      aplicarHoraAlMapa(fb.hora, fb.titulo);
+      volarABarrioPorId(fb.barrioId);
+      actualizarColoresMapa();
+    }
+
+    renderVistaActual();
+    renderModalFeedback2Setmanes();
+  }
+
+  // Al Joc: en crear una proposta, s'afegeix a DALT de la llista de PENDENTS (sense simulació) amb Validar / Rebutjar
+  function abrirModalJugadorPropuesta() {
+    rellenarSelectBarrios('jug-barrio');
+    document.getElementById('jug-titulo-custom').value = '';
+    document.getElementById('modal-jug-proposta').classList.add('abierto');
+  }
+
+  async function afegirPropuestaAPendentsJugador() {
+    const barrioId = document.getElementById('jug-barrio').value;
+    const tipo = document.getElementById('jug-tipo').value;
+    const hora = document.getElementById('jug-hora').value || '22:00';
+    const custom = document.getElementById('jug-titulo-custom').value.trim();
+    const barrioObj = estadoJugador.barrios[barrioId];
+    const preset = presetsEventos[tipo];
+    const titulo = custom || preset.nombre;
+
+    const evalIA = await evaluarPropuestaConIA(titulo, barrioObj.nombre, hora, tipo);
+
+    const nuevaPropuestaPendiente = {
+      id: 'prop-jug-' + Date.now(),
+      titulo: titulo,
+      autor: 'La teva proposta',
+      esPropiaJugador: true,
+      hora: hora,
+      barrioId: barrioId,
+      barrioNombre: barrioObj.nombre,
+      votosFavor: 0,
+      votosContra: 0,
+      desc: `${preset.nombre} (${barrioObj.nombre} · ${hora}h)`,
+      impactoTexto: '',
+      deltas: evalIA.deltas
+    };
+
+    // S'insereix a dalt de tot de la llista de pendents del jugador
+    estadoJugador.propuestas.unshift(nuevaPropuestaPendiente);
+    cerrarModales();
+    renderVistaActual();
+  }
+
+  function abrirModalHistorial() {
+    tabHistorialActual = 'VALIDADA';
+    renderHistorialModal();
+    document.getElementById('modal-historial').classList.add('abierto');
+  }
+
+  function cambiarTabHistorial(tab) {
+    tabHistorialActual = tab;
+    renderHistorialModal();
+  }
+
+  function renderHistorialModal() {
+    const estado = obtenerEstadoActivo();
+    const validadas = estado.historial.filter(h => h.estado === 'VALIDADA');
+    const rebutjades = estado.historial.filter(h => h.estado === 'REBUTJADA');
+
+    document.getElementById('count-val').innerText = validadas.length;
+    document.getElementById('count-reb').innerText = rebutjades.length;
+
+    document.getElementById('tab-hist-val').classList.toggle('active', tabHistorialActual === 'VALIDADA');
+    document.getElementById('tab-hist-reb').classList.toggle('active', tabHistorialActual === 'REBUTJADA');
+
+    const lista = tabHistorialActual === 'VALIDADA' ? validadas : rebutjades;
+    const cont = document.getElementById('lista-historial-items');
+
+    if (lista.length === 0) {
+      cont.innerHTML = `<p style="font-size:13px; color:#9ca3af;">Encara no hi ha propostes en aquesta categoria.</p>`;
+      return;
+    }
+
+    cont.innerHTML = lista.map(h => `
+      <div class="hist-item">
+        <div class="fb-top">
+          <span>📍 ${h.barrioNombre} · 🕒 ${h.hora}h</span>
+          <span class="${h.estado === 'VALIDADA' ? 'hist-status-ok' : 'hist-status-no'}">${h.estado}</span>
+        </div>
+        <strong style="display:block; color:#fff; margin-bottom:4px;">${h.titulo}</strong>
+        <div style="font-size:11px; color:#9ca3af; margin-bottom:4px;">Origen: ${h.origen}</div>
+        <div style="color:#d1d5db;">${h.desc}</div>
+      </div>
+    `).join('');
+  }
+
+  function cerrarModales() {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('abierto'));
+  }
+
+  /* ================= 11. MAPBOX 3D LLEIDA ================= */
   const limitesLleida = [
     [0.5850, 41.5880],
     [0.6600, 41.6450]
@@ -73,95 +2039,16 @@
     antialias: true
   });
 
-  // 1. TU GEOJSON EXACTO DE LOS 10 BARRIOS
-  const zonasLleida = {
-    "type": "FeatureCollection",
-    "features": [
-      {
-        "type": "Feature",
-        "properties": { "Name": "Instituts" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.6184401,41.6071432],[0.6224026,41.6104268],[0.6195821,41.6119303],[0.6178537,41.611945],[0.6160879,41.6117529],[0.6143864,41.611945],[0.6155422,41.6107448],[0.6168263,41.6094726],[0.616973,41.6082729],[0.6045083,41.6017055],[0.6014141,41.6002929],[0.603907,41.6012092],[0.6053882,41.6012557],[0.6126859,41.5951372],[0.6138973,41.5963829],[0.6140488,41.6014224],[0.6182433,41.6069225],[0.6184401,41.6071432]]] }
-      },
-      {
-        "type": "Feature",
-        "properties": { "Name": "Cappont" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.6200043,41.606153],[0.6217781,41.6053766],[0.623898,41.6051825],[0.6266669,41.6055707],[0.6287003,41.6064118],[0.6355793,41.604212],[0.639728,41.6161588],[0.6378915,41.6173343],[0.6337941,41.6156325],[0.6296967,41.614271],[0.6200043,41.606153]]] }
-      },
-      {
-        "type": "Feature",
-        "properties": { "Name": "Centre històric" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.6223583,41.6104962],[0.6198471,41.6119522],[0.6195909,41.6123737],[0.6210771,41.6158604],[0.6195396,41.6189255],[0.6268503,41.6220828],[0.6290609,41.6194195],[0.6305489,41.6190098],[0.6278522,41.6165867],[0.6285005,41.6162959],[0.6280103,41.6156606],[0.6223583,41.6104962]]] }
-      },
-      {
-        "type": "Feature",
-        "properties": { "Name": "Rambla Ferran-Estació" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.632092,41.6203246],[0.6351951,41.6180788],[0.6341387,41.6173137],[0.6314318,41.616598],[0.629319,41.615981],[0.6282296,41.6155121],[0.6287908,41.6163265],[0.6280645,41.616598],[0.632092,41.6203246]]] }
-      },
-      {
-        "type": "Feature",
-        "properties": { "Name": "Príncep de Viana-Clot" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.6268086,41.6221622],[0.6290704,41.6195133],[0.630616,41.6190342],[0.6320484,41.620415],[0.6304275,41.6226413],[0.6306914,41.6228667],[0.6297113,41.6235993],[0.6279018,41.6245011],[0.6264694,41.6249519],[0.6226551,41.6256393],[0.619876,41.6258403],[0.6161751,41.625223],[0.6195111,41.624148],[0.6200534,41.6232829],[0.6179932,41.6216658],[0.6194096,41.6191439],[0.6268086,41.6221622]]] }
-      },
-      {
-        "type": "Feature",
-        "properties": { "Name": "Pardinyes" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.6340444,41.6255307],[0.6323454,41.6241155],[0.6315201,41.6250953],[0.6297284,41.6236328],[0.630764,41.6228411],[0.6305051,41.6226299],[0.6321899,41.620409],[0.6356657,41.6180866],[0.6362105,41.6186568],[0.6377902,41.6189418],[0.6394789,41.6199599],[0.6408408,41.6213038],[0.6400237,41.6226069],[0.6405684,41.6231363],[0.641549,41.6228512],[0.6427474,41.6247651],[0.6420937,41.6268418],[0.6426927,41.6289241],[0.6424702,41.6319178],[0.6432119,41.6335255],[0.6420994,41.6341353],[0.6396517,41.6319733],[0.6378357,41.630317],[0.6380512,41.6301881],[0.6360561,41.6278496],[0.6340444,41.6255307]]] }
-      },
-      {
-        "type": "Feature",
-        "properties": { "Name": "Balàfia" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.6210594,41.6342954],[0.6223206,41.6295427],[0.6228987,41.6258111],[0.62684,41.6250254],[0.6296778,41.6237684],[0.6316747,41.625379],[0.6324104,41.6244755],[0.6337767,41.6255361],[0.637718,41.6300926],[0.6375078,41.6302105],[0.6396196,41.6321217],[0.632222,41.6351297],[0.6320303,41.6332676],[0.6326461,41.6318869],[0.6316198,41.6315033],[0.6309527,41.632654],[0.630029,41.632654],[0.6294645,41.6339196],[0.6264369,41.6331909],[0.6259237,41.6349552],[0.6210594,41.6342954]]] }
-      },
-      {
-        "type": "Feature",
-        "properties": { "Name": "Universitat" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.6189995,41.6193098],[0.6177808,41.6189014],[0.6153855,41.6196239],[0.6139566,41.6178646],[0.6134103,41.6163252],[0.6164361,41.6160424],[0.6152174,41.61466],[0.6132422,41.6139374],[0.6143349,41.6119265],[0.6161419,41.6118008],[0.6179489,41.6120522],[0.6196719,41.6120208],[0.6194618,41.6124607],[0.6208906,41.615791],[0.6189995,41.6193098]]] }
-      },
-      {
-        "type": "Feature",
-        "properties": { "Name": "Camp d'Esports Joc de la Bola" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.6140452,41.6243445],[0.6160752,41.6251032],[0.6193376,41.6240735],[0.6198814,41.6232877],[0.6177789,41.6216347],[0.6190114,41.6194126],[0.6178152,41.6190061],[0.6153502,41.6197378],[0.6138277,41.6179222],[0.6133565,41.6164317],[0.6114715,41.6166485],[0.611399,41.6157271],[0.6075566,41.6155103],[0.6076291,41.6164859],[0.6079554,41.6176783],[0.6083541,41.6188164],[0.6076291,41.6192229],[0.6097316,41.6212824],[0.6108553,41.6223393],[0.6123778,41.6233148],[0.6140452,41.6243445]]] }
-      },
-      {
-        "type": "Feature",
-        "properties": { "Name": "Mariola" },
-        "geometry": { "type": "Polygon", "coordinates": [[[0.6075197,41.6154427],[0.6115342,41.6156515],[0.611604,41.6165649],[0.6133145,41.61633],[0.6133319,41.6162517],[0.6162642,41.6159907],[0.6151646,41.6147119],[0.6130876,41.6139551],[0.6142919,41.6118411],[0.6167529,41.6094268],[0.6168576,41.6083045],[0.6044169,41.6018515],[0.6013999,41.6003874],[0.6010147,41.6006754],[0.6075303,41.6041076],[0.6049947,41.6060276],[0.6036787,41.6051156],[0.6025553,41.6061236],[0.6043528,41.6074436],[0.6053799,41.6067716],[0.6102586,41.6098434],[0.6084003,41.6102116],[0.6071493,41.6120822],[0.6075197,41.6154427]]] }
-      }
-    ]
-  };
-
-  // 2. DATOS INICIALES POR BARRIO (Aquí podrás conectar luego tu API o Dashboard)
-  const infoInicialBarrios = {
-    'instituts': { nivel: 0.25, resumen: 'Zona educativa y residencial tranquila; flujo concentrado en horarios escolares.' },
-    'cappont': { nivel: 0.45, resumen: 'Campus universitario y zona de ocio junto al río Segre.' },
-    'centre-historic': { nivel: 0.85, resumen: 'Alta densidad nocturna y quejas vecinales por ruido en plazas.' },
-    'rambla-ferran-estacio': { nivel: 0.50, resumen: 'Eje de movilidad principal y estación de tren; tráfico intenso.' },
-    'princep-de-viana-clot': { nivel: 0.40, resumen: 'Barrio comercial y residencial con actividad constante.' },
-    'pardinyes': { nivel: 0.20, resumen: 'Zona residencial y parques urbanos con alta estabilidad vecinal.' },
-    'balafia': { nivel: 0.25, resumen: 'Barrio residencial familiar con convivencia estable.' },
-    'universitat': { nivel: 0.55, resumen: 'Actividad comercial, terrazas en Ricard Viñes y tránsito estudiantil.' },
-    'camp-d-esports-joc-de-la-bola': { nivel: 0.30, resumen: 'Zona deportiva y residencial; picos de afluencia los días de partido.' },
-    'mariola': { nivel: 0.70, resumen: 'Prioridad de intervención social, mejora de iluminación y espacio público.' }
-  };
-
-  // Normaliza el nombre a un ID limpio (ej. "Centre històric" -> "centre-historic")
-  function crearId(nombre) {
-    return nombre.toLowerCase()
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '');
-  }
-
-  // Inyectar id, nivelConflicto y resumen dentro de cada feature de tu GeoJSON
-  zonasLleida.features.forEach((f) => {
+  zonasLleidaBase.features.forEach((f) => {
     const id = crearId(f.properties.Name);
-    const datos = infoInicialBarrios[id] || { nivel: 0.3, resumen: 'Sin incidencias registradas.' };
     f.properties.id = id;
-    f.properties.nivelConflicto = datos.nivel;
-    f.properties.resumen = datos.resumen;
-  });
+    f.properties.nivelConflicto = calcularNivelConflictoMapa(estadoReal.barrios[id]);
 
-  let rotacionActiva = null;
+    const coords = f.geometry.coordinates[0].slice(0, -1);
+    const lng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
+    const lat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
+    centrosBarrios[id] = [lng, lat];
+  });
 
   map.on('style.load', () => {
     map.addSource('mapbox-dem', {
@@ -175,10 +2062,9 @@
 
     map.addSource('barrios-lleida', {
       type: 'geojson',
-      data: zonasLleida
+      data: zonasLleidaBase
     });
 
-    // Capa de relleno semi-transparente según nivelConflicto
     map.addLayer({
       id: 'zonas-conflicto-fill',
       type: 'fill',
@@ -189,15 +2075,14 @@
           'interpolate',
           ['linear'],
           ['get', 'nivelConflicto'],
-          0.0, '#2ecc71',
-          0.5, '#f1c40f',
-          1.0, '#e74c3c'
+          0.15, '#2ecc71',
+          0.45, '#f1c40f',
+          0.75, '#e74c3c'
         ],
-        'fill-opacity': 0.42
+        'fill-opacity': 0.44
       }
     });
 
-    // Borde delimitador entre barrios
     map.addLayer({
       id: 'zonas-conflicto-borde',
       type: 'line',
@@ -206,45 +2091,78 @@
       paint: {
         'line-color': '#ffffff',
         'line-width': 1.5,
-        'line-opacity': 0.75
+        'line-opacity': 0.8
       }
     });
 
-    // Colocar un pin interactivo en el centro de cada uno de los 10 barrios
-    zonasLleida.features.forEach((barrio) => {
-      const coords = barrio.geometry.coordinates[0];
-      // Excluir el último punto repetido de cierre para calcular mejor el centro
-      const puntos = coords.slice(0, -1);
-      const lng = puntos.reduce((sum, c) => sum + c[0], 0) / puntos.length;
-      const lat = puntos.reduce((sum, c) => sum + c[1], 0) / puntos.length;
-
+    zonasLleidaBase.features.forEach((barrio) => {
+      const id = barrio.properties.id;
+      const centro = centrosBarrios[id];
       const el = document.createElement('div');
       el.className = 'pin-barrio';
       el.innerText = barrio.properties.Name;
+      markersPorId[id] = el;
 
       el.addEventListener('click', () => {
-        enfocarBarrio([lng, lat], barrio.properties);
+        volarABarrioPorId(id);
       });
 
       new mapboxgl.Marker({ element: el, anchor: 'bottom' })
-        .setLngLat([lng, lat])
+        .setLngLat(centro)
         .addTo(map);
     });
   });
 
-  function enfocarBarrio(centro, props) {
+  function actualizarColoresMapa() {
+    const estado = obtenerEstadoActivo();
+    zonasLleidaBase.features.forEach(f => {
+      const bObj = estado.barrios[f.properties.id];
+      if (bObj) f.properties.nivelConflicto = calcularNivelConflictoMapa(bObj);
+    });
+    const src = map.getSource('barrios-lleida');
+    if (src) src.setData(zonasLleidaBase);
+  }
+
+  function obtenerPresetPorHora(horaStr) {
+    const [h] = horaStr.split(':').map(Number);
+    if (h >= 7 && h < 18) return { preset: 'day', icono: '☀️', texto: 'Escenari diürn' };
+    if ((h >= 18 && h < 21) || (h >= 6 && h < 7)) return { preset: 'dusk', icono: '🌅', texto: 'Capvespre / Tarda' };
+    return { preset: 'night', icono: '🌙', texto: 'Escenari nocturn' };
+  }
+
+  function aplicarHoraAlMapa(horaStr, contexto = '') {
+    horaActualMapa = horaStr;
+    const luz = obtenerPresetPorHora(horaStr);
+    try {
+      map.setConfigProperty('basemap', 'lightPreset', luz.preset);
+    } catch (e) {}
+    document.getElementById('hud-reloj').innerText =
+      `${luz.icono} ${horaStr}h · ${luz.texto}${contexto ? ' · ' + contexto : ''}`;
+  }
+
+  function volarABarrioPorId(id) {
+    const estado = obtenerEstadoActivo();
+    const bObj = estado.barrios[id];
+    const centro = centrosBarrios[id];
+    if (!bObj || !centro) return;
+
+    barrioSeleccionado = id;
+    Object.entries(markersPorId).forEach(([mId, el]) => {
+      el.classList.toggle('seleccionado', mId === id);
+    });
+
     if (rotacionActiva) cancelAnimationFrame(rotacionActiva);
 
-    document.getElementById('panel-titulo').innerText = props.Name;
-    document.getElementById('panel-desc').innerText =
-      `${props.resumen} (Nivel conflicto: ${Math.round(props.nivelConflicto * 100)}%)`;
+    const media = calcularMediaBarrio(bObj);
+    document.getElementById('panel-titulo').innerText = `${bObj.nombre} (${media}% satisfacció)`;
+    document.getElementById('panel-desc').innerText = bObj.resumen;
 
     map.flyTo({
       center: centro,
       zoom: 16,
       pitch: 65,
       bearing: map.getBearing() + 30,
-      speed: 0.8,
+      speed: 0.85,
       essential: true
     });
 
@@ -255,22 +2173,12 @@
       }
       rotacionActiva = requestAnimationFrame(rotarCamara);
     });
+
+    renderVistaActual();
   }
 
   map.on('mousedown', () => { if (rotacionActiva) cancelAnimationFrame(rotacionActiva); });
   map.on('touchstart', () => { if (rotacionActiva) cancelAnimationFrame(rotacionActiva); });
-
-  function cambiarLuz(preset) {
-    map.setConfigProperty('basemap', 'lightPreset', preset);
-  }
-
-  function simularConflicto(idBarrio, nuevoNivel) {
-    const feature = zonasLleida.features.find(f => f.properties.id === idBarrio);
-    if (feature) {
-      feature.properties.nivelConflicto = nuevoNivel;
-      map.getSource('barrios-lleida').setData(zonasLleida);
-    }
-  }
 </script>
 </body>
 </html>
