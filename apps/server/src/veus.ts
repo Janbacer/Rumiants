@@ -20,9 +20,24 @@ export const VEUS: Record<ProfileId, { voiceId: string; nom: string }> = {
   mobilitat_reduida: { voiceId: process.env.VEU_MOBILITAT || "jJXybUn5IrBneAMGBRxv", nom: "Roger" },
 };
 
+/**
+ * Veus "premade" d'ElevenLabs: són les úniques que el pla gratuït pot fer servir
+ * per API. Parlen català amb eleven_v3, amb una mica d'accent. S'usen
+ * automàticament quan la veu catalana retorna 402 (cal pla de pagament).
+ */
+const VEUS_GRATUITES: Record<ProfileId, { voiceId: string; nom: string }> = {
+  gent_gran: { voiceId: "XrExE9yKIg1WjnnlVkGX", nom: "Matilda" },
+  joves: { voiceId: "bIHbv24MWmeRgasZH58o", nom: "Will" },
+  comerciants: { voiceId: "iP95p4xoKVk53GoZ742B", nom: "Chris" },
+  dones_nit: { voiceId: "cgSgspJ2msm6clMCkdW9", nom: "Jessica" },
+  families: { voiceId: "hpp4J3VqNfWAUOO0d1Us", nom: "Bella" },
+  mobilitat_reduida: { voiceId: "cjVigY5qzO86Huf0OWal", nom: "Eric" },
+};
+
 /** eleven_v3 és el model més expressiu i el que cobreix més idiomes (català inclòs). */
 const MODEL_VEU = process.env.ELEVENLABS_MODEL || "eleven_v3";
 const DIR_AUDIO = join(CACHE_DIR, "audio");
+let avisat402 = false;
 
 export async function generaVeu(perfilId: ProfileId, text: string): Promise<{ audio: Buffer; font: "ia" | "cache" }> {
   const veu = VEUS[perfilId];
@@ -39,17 +54,27 @@ export async function generaVeu(perfilId: ProfileId, text: string): Promise<{ au
     throw new ErrorIA("Falta la clau d'ElevenLabs: posa ELEVENLABS_API_KEY al fitxer .env i reinicia el servidor");
   }
 
-  const r = await fetch(
-    `https://api.elevenlabs.io/v1/text-to-speech/${veu.voiceId}?output_format=mp3_44100_128`,
-    {
+  const clauApi = process.env.ELEVENLABS_API_KEY;
+  const tts = (voiceId: string) =>
+    fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
       method: "POST",
-      headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY, "content-type": "application/json" },
+      headers: { "xi-api-key": clauApi, "content-type": "application/json" },
       body: JSON.stringify({ text, model_id: MODEL_VEU }),
-    },
-  );
+    });
+
+  let r = await tts(veu.voiceId);
+  if (r.status === 402) {
+    // Pla gratuït: les veus de la biblioteca no es poden fer servir per API.
+    const alt = VEUS_GRATUITES[perfilId];
+    if (!avisat402) {
+      console.warn(`[veus] El pla d'ElevenLabs no permet veus de la biblioteca per API: faig servir veus premade (${alt.nom}...).`);
+      avisat402 = true;
+    }
+    r = await tts(alt.voiceId);
+  }
   if (!r.ok) {
     const detall = await r.text().catch(() => "");
-    throw new ErrorIA(`ElevenLabs ${r.status} amb la veu ${veu.nom}: ${detall.slice(0, 300)}`);
+    throw new ErrorIA(`ElevenLabs ${r.status} amb la veu de ${perfilId}: ${detall.slice(0, 300)}`);
   }
   const audio = Buffer.from(await r.arrayBuffer());
   await mkdir(DIR_AUDIO, { recursive: true });
