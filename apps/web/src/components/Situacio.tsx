@@ -76,13 +76,13 @@ export function Situacio(props: {
         <div className="grid grid-cols-2 gap-2">
           <Xifra
             valor={`${Math.round(d.satisfaccio)}`}
-            sub={paraulaSatisfaccio(d.satisfaccio)}
+            sub={dr ? fmtDelta(d.satisfaccio - dr.satisfaccio) : paraulaSatisfaccio(d.satisfaccio)}
             etiqueta="Satisfacció"
             color={colorSatisfaccio(d.satisfaccio)}
           />
           <Xifra
             valor={`${Math.round(d.conflicte)}`}
-            sub={paraulaConflicte(d.conflicte)}
+            sub={dr ? fmtDelta(d.conflicte - dr.conflicte) : paraulaConflicte(d.conflicte)}
             etiqueta="Desigualtat"
             color={colorConflicte(d.conflicte)}
           />

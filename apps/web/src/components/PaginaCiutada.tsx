@@ -126,6 +126,7 @@ export function PaginaCiutada(props: {
           <Formulari
             tipus={obert}
             zonaInicial={zonaSel}
+            barriUsuari={props.barri}
             existents={visibles.filter((p) => p.estat === "pendent")}
             onProposta={(p: Proposta) => {
               const id = props.onAfegeix({ proposta: p, origen: "ciutadania" });

@@ -21,7 +21,7 @@ export const VEUS: Record<ProfileId, { voiceId: string; nom: string }> = {
   // Sense veu catalana triada encara: veus "premade" fins que l'equip en triï una a la Voice Library.
   veinat: { voiceId: process.env.VEU_VEINAT || "nPczCjzI2devNBz1zQrb", nom: "Brian" },
   nouvinguts: { voiceId: process.env.VEU_NOUVINGUTS || "onwK4e9ZLuTAKqWW03F9", nom: "Daniel" },
-  sense_llar: { voiceId: process.env.VEU_SENSE_LLAR || "N2lVS1w4EtoT3dxV8SKq", nom: "Callum" },
+  sense_llar: { voiceId: process.env.VEU_SENSE_LLAR || "N2lVS1w4EtoT3dr4eOWO", nom: "Callum" },
   adolescents: { voiceId: process.env.VEU_ADOLESCENTS || "FGY2WhTYpPnrIDTdsKH5", nom: "Laura" },
   mobilitat_activa: { voiceId: process.env.VEU_MOBILITAT_ACTIVA || "SAz9YHcvj6GT2YYXdXww", nom: "River" },
   entitats: { voiceId: process.env.VEU_ENTITATS || "EXAVITQu4vr4xnSDxMaL", nom: "Sarah" },
@@ -41,7 +41,7 @@ const VEUS_GRATUITES: Record<ProfileId, { voiceId: string; nom: string }> = {
   mobilitat_reduida: { voiceId: "cjVigY5qzO86Huf0OWal", nom: "Eric" },
   veinat: { voiceId: "nPczCjzI2devNBz1zQrb", nom: "Brian" },
   nouvinguts: { voiceId: "onwK4e9ZLuTAKqWW03F9", nom: "Daniel" },
-  sense_llar: { voiceId: "N2lVS1w4EtoT3dxV8SKq", nom: "Callum" },
+  sense_llar: { voiceId: "N2lVS1w4EtoT3dr4eOWO", nom: "Callum" },
   adolescents: { voiceId: "FGY2WhTYpPnrIDTdsKH5", nom: "Laura" },
   mobilitat_activa: { voiceId: "SAz9YHcvj6GT2YYXdXww", nom: "River" },
   entitats: { voiceId: "EXAVITQu4vr4xnSDxMaL", nom: "Sarah" },
@@ -51,6 +51,25 @@ const VEUS_GRATUITES: Record<ProfileId, { voiceId: string; nom: string }> = {
 const MODEL_VEU = process.env.ELEVENLABS_MODEL || "eleven_v3";
 const DIR_AUDIO = join(CACHE_DIR, "audio");
 let avisat402 = false;
+
+/**
+ * Cua: el pla d'ElevenLabs limita les peticions simultànies (2 al pla gratuït/estudiant).
+ * Amb 12 col·lectius l'app en demana 12 de cop, així que les passem de N en N.
+ */
+const MAX_SIMULTANIES = Math.max(1, Number(process.env.ELEVENLABS_CONCURRENCIA) || 2);
+let actives = 0;
+const espera: (() => void)[] = [];
+async function enCua<T>(feina: () => Promise<T>): Promise<T> {
+  if (actives >= MAX_SIMULTANIES) await new Promise<void>((r) => espera.push(r));
+  actives++;
+  try {
+    return await feina();
+  } finally {
+    actives--;
+    espera.shift()?.();
+  }
+}
+const dorm = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function generaVeu(perfilId: ProfileId, text: string): Promise<{ audio: Buffer; font: "ia" | "cache" }> {
   const veu = VEUS[perfilId];
@@ -69,10 +88,17 @@ export async function generaVeu(perfilId: ProfileId, text: string): Promise<{ au
 
   const clauApi = process.env.ELEVENLABS_API_KEY;
   const tts = (voiceId: string) =>
-    fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
-      method: "POST",
-      headers: { "xi-api-key": clauApi, "content-type": "application/json" },
-      body: JSON.stringify({ text, model_id: MODEL_VEU }),
+    enCua(async () => {
+      // Si encara topem amb el límit (429), esperem i ho tornem a provar.
+      for (let intent = 0; ; intent++) {
+        const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+          method: "POST",
+          headers: { "xi-api-key": clauApi, "content-type": "application/json" },
+          body: JSON.stringify({ text, model_id: MODEL_VEU }),
+        });
+        if (r.status !== 429 || intent >= 3) return r;
+        await dorm(800 * (intent + 1));
+      }
     });
 
   let r = await tts(veu.voiceId);

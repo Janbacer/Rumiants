@@ -251,6 +251,7 @@ export default function App() {
           onAfegeix={(p) => setPropostesJoc((ps) => [{ id: nouId(), proposta: p, activa: true }, ...ps])}
           onRestaura={() => setPropostesJoc(propostesJocInicials())}
           usuari={usuariCiutada}
+          barri={barri}
           onSurt={() => setPantalla("menu")}
         />
       );

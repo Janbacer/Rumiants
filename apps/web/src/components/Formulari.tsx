@@ -48,6 +48,8 @@ export interface Existent {
 export function Formulari(props: {
   tipus: "proposta" | "queixa";
   zonaInicial: ZoneId | null;
+  /** Barri on viu la persona (si l'ha dit): és el barri per defecte. */
+  barriUsuari?: ZoneId | null;
   /** Propostes existents per comprovar si n'hi ha una de semblant (només a la Lleida real). */
   existents?: Existent[];
   onProposta?: (p: Proposta, text: string) => void;
@@ -66,7 +68,9 @@ export function Formulari(props: {
   ).filter(([a]) => esProposta || a !== "ciutat");
   const [titol, setTitol] = useState("");
   const [text, setText] = useState("");
-  const [zonaId, setZonaId] = useState<ZoneId>(props.zonaInicial ?? "centre_historic");
+  const [zonaId, setZonaId] = useState<ZoneId>(props.zonaInicial ?? props.barriUsuari ?? "centre_historic");
+  // Si la persona no toca el barri, mana el que la IA detecta al text ("…de Cappont").
+  const [barriTocat, setBarriTocat] = useState(false);
   const [abast, setAbast] = useState<Abast>("barri");
   const [nomLloc, setNomLloc] = useState("");
   const [franja, setFranja] = useState<FranjaProposta>("sempre");
@@ -79,7 +83,11 @@ export function Formulari(props: {
 
   const context = () =>
     [
-      abast === "ciutat" ? "Abast: tota la ciutat." : `Barri: ${ZONES_DATA[zonaId].nom}.`,
+      abast === "ciutat"
+        ? "Abast: tota la ciutat."
+        : barriTocat
+          ? `Barri: ${ZONES_DATA[zonaId].nom}.`
+          : `Barri per defecte (si el text no en diu cap altre): ${ZONES_DATA[zonaId].nom}.`,
       abast === "lloc" && nomLloc ? `Lloc concret: ${nomLloc}.` : "",
       `Quan: ${franja === "nit" ? "de nit" : franja === "dia" ? "de dia" : "a qualsevol hora"}.`,
       tema ? `Tema: ${INDICADOR_DEFS[tema]?.nom}.` : "",
@@ -95,9 +103,10 @@ export function Formulari(props: {
         if (!r.moderacio.acceptable) return setModeracio(r.moderacio);
         if (!r.dins_competencia || r.accions.length === 0)
           return setError(r.motiu_si_no ?? "No l'hem pogut convertir en mesures concretes. Prova d'explicar què faries.");
+        const zonaFinal = !barriTocat && r.zonaId ? r.zonaId : zonaId;
         const p: Proposta = {
           titol: titol.trim() || r.titol,
-          zonaId,
+          zonaId: zonaFinal,
           franja,
           abast,
           lloc: abast === "lloc" && nomLloc.trim() ? await cercaLloc(nomLloc) : undefined,
@@ -106,7 +115,7 @@ export function Formulari(props: {
         };
         if (props.existents?.length) {
           const s = await api.similar(
-            { titol: p.titol, text, zonaId, abast, accions: p.accions.map((a) => a.accioId) },
+            { titol: p.titol, text, zonaId: zonaFinal, abast, accions: p.accions.map((a) => a.accioId) },
             props.existents.map((e) => ({
               id: e.id,
               titol: e.proposta.titol,
@@ -126,10 +135,11 @@ export function Formulari(props: {
         if (!r.moderacio.acceptable) return setModeracio(r.moderacio);
         const temaFinal = tema || r.tema;
         if (!temaFinal) return setError("No hem pogut saber de què es tracta. Tria el tema.");
-        const estat = props.onQueixa?.({ zonaId, franja, tema: temaFinal, text: r.textNet ?? text });
+        const zonaQueixa = !barriTocat && r.zonaId ? r.zonaId : zonaId;
+        const estat = props.onQueixa?.({ zonaId: zonaQueixa, franja, tema: temaFinal, text: r.textNet ?? text });
         setFet(
           estat === "comptada"
-            ? `Gràcies. Compta com a queixa de ${INDICADOR_DEFS[temaFinal]?.nom.toLowerCase()} a ${ZONES_DATA[zonaId].nom}.`
+            ? `Gràcies. Compta com a queixa de ${INDICADOR_DEFS[temaFinal]?.nom.toLowerCase()} a ${ZONES_DATA[zonaQueixa].nom}.`
             : estat === "repetida"
               ? "Ja ens havies dit això mateix: cada persona compta una vegada per tema."
               : "Arriben moltes queixes iguals: la teva queda en revisió fins que la Paeria la validi.",
@@ -218,7 +228,10 @@ export function Formulari(props: {
         <div className={`grid gap-3 ${abast === "lloc" ? "sm:grid-cols-2" : ""}`}>
           <label className="block space-y-1 text-[13px]">
             <span className="text-slate-300">Barri</span>
-            <select id="f-barri" value={zonaId} onChange={(e) => setZonaId(e.target.value as ZoneId)} className="camp">
+            <select id="f-barri" value={zonaId} onChange={(e) => {
+                setZonaId(e.target.value as ZoneId);
+                setBarriTocat(true);
+              }} className="camp">
               {ZONES.map((z) => (
                 <option key={z} value={z}>
                   {ZONES_DATA[z].nom}
