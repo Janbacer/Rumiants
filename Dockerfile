@@ -13,6 +13,10 @@ COPY . .
 # El token de Mapbox és públic i s'inclou a la web en compilar-la.
 ARG MAPBOX_TOKEN=""
 ENV MAPBOX_TOKEN=$MAPBOX_TOKEN
+# Auth0 també es compila dins la web (opcional: si són buides, no surt el botó).
+ARG VITE_AUTH0_DOMAIN=""
+ARG VITE_AUTH0_CLIENT_ID=""
+ENV VITE_AUTH0_DOMAIN=$VITE_AUTH0_DOMAIN VITE_AUTH0_CLIENT_ID=$VITE_AUTH0_CLIENT_ID
 RUN npm run build
 
 ENV NODE_ENV=production PORT=8787

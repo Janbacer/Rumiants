@@ -1,0 +1,32 @@
+# Desplegament gratuït a Render (https://render.com): New → Blueprint → aquest repositori.
+# Una sola imatge Docker amb la web i l'API. Les claus es posen al panell de Render (sync: false).
+services:
+  - type: web
+    name: convivencia-en-joc
+    runtime: docker
+    plan: free
+    branch: feat/base-motor-mapa
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/salut
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: IA_PROVEIDOR
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: MAPBOX_TOKEN
+        sync: false
+      - key: SECRET_ANONIMAT
+        generateValue: true
+      - key: DEMO_CODI_SMS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: VITE_AUTH0_DOMAIN
+        sync: false
+      - key: VITE_AUTH0_CLIENT_ID
+        sync: false
