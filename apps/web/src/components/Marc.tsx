@@ -1,6 +1,7 @@
 import type { EstatCiutat, Lloc, ZoneId } from "@mangala/engine";
 import { useState, type ReactNode } from "react";
 import { CONF_MAX, SAT_MAX, SAT_MIN, colorConflicte, colorSatisfaccio } from "../colors";
+import { Logo } from "./Logo";
 import { Mapa, type VistaMapa } from "./Mapa";
 
 /**
@@ -72,7 +73,10 @@ export function Marc(props: {
 
       <aside className="panell absolute bottom-0 left-0 top-0 flex w-[360px] flex-col overflow-hidden border-y-0 border-l-0">
         <div className={`cap-panell ${props.colorCap}`}>
-          <div className="min-w-0">
+          <div className="grid h-10 w-12 shrink-0 place-items-center rounded-lg bg-white/95 shadow">
+            <Logo className="h-7 w-auto" />
+          </div>
+          <div className="min-w-0 flex-1">
             <h2 className="truncate">{props.titol}</h2>
             <div className="truncate text-[11px] font-medium text-white/80">{props.usuari ? `✓ ${props.usuari}` : "Convivència en Joc · Lleida"}</div>
           </div>
