@@ -32,6 +32,8 @@ export const ACCIONS: AccioDef[] = [
       dia: { activitat: 8, comerc: 12, accessibilitat: -10 },
       nit: { soroll: 12, activitat: 10, comerc: 12, accessibilitat: -8 },
     },
+    // La vorera ocupada fa baixar a la calçada qui va a peu o amb cotxet.
+    modificadorsPerfil: { dia: { mobilitat_activa: -4 } },
   },
   {
     id: "concert",
@@ -67,7 +69,7 @@ export const ACCIONS: AccioDef[] = [
     // Mediar vol dir demanar que baixi la música i que la gent marxi abans:
     // alguns joves ho viuen com a control. Els mediadors interculturals, en canvi,
     // acosten l'Ajuntament a qui encara no hi té interlocutor.
-    modificadorsPerfil: { dia: { nouvinguts: 3, sense_llar: 3 }, nit: { joves: -3, sense_llar: 2 } },
+    modificadorsPerfil: { dia: { nouvinguts: 3, sense_llar: 3, entitats: 5 }, nit: { joves: -3, sense_llar: 2, entitats: 5 } },
   },
   {
     id: "patrulla_policial",
@@ -81,7 +83,8 @@ export const ACCIONS: AccioDef[] = [
     // Més seguretat per a uns; per a qui ja rep identificacions als carrers, més control.
     modificadorsPerfil: {
       dia: { nouvinguts: -3, sense_llar: -6 },
-      nit: { joves: -8, dones: -2, nouvinguts: -5, sense_llar: -10, veinat: 2 },
+      // Les entitats hi veuen el símptoma tapat, no el conflicte resolt.
+      nit: { joves: -8, dones: -2, nouvinguts: -5, sense_llar: -10, veinat: 2, adolescents: -2, entitats: -3 },
     },
   },
   {
@@ -109,7 +112,7 @@ export const ACCIONS: AccioDef[] = [
     descripcio: "Local o espai cobert autogestionat per a joves, obert fins tard.",
     cost: 80,
     efectes: { nit: { activitat: 10, soroll: 5 } },
-    modificadorsPerfil: { nit: { joves: 15 }, dia: { joves: 5 } },
+    modificadorsPerfil: { nit: { joves: 15, adolescents: 3 }, dia: { joves: 5, adolescents: 6 } },
   },
   {
     id: "pacificar_transit",
@@ -120,6 +123,7 @@ export const ACCIONS: AccioDef[] = [
       dia: { soroll: -10, accessibilitat: 12, activitat: 8, comerc: 6 },
       nit: { soroll: -6, activitat: 3 },
     },
+    modificadorsPerfil: { dia: { mobilitat_activa: 8, families: 2 }, nit: { mobilitat_activa: 3 } },
   },
   {
     id: "accessibilitat_rampes",
@@ -134,7 +138,7 @@ export const ACCIONS: AccioDef[] = [
     descripcio: "Gronxadors i jocs per a infants.",
     cost: 45,
     efectes: { dia: { activitat: 10, soroll: 6 } },
-    modificadorsPerfil: { dia: { families: 12 } },
+    modificadorsPerfil: { dia: { families: 12, adolescents: 2 } },
   },
   {
     id: "cameres_videovigilancia",
@@ -192,6 +196,59 @@ export const ACCIONS: AccioDef[] = [
     cost: 15,
     efectes: { dia: { accessibilitat: 6 }, nit: { accessibilitat: 4 } },
     modificadorsPerfil: { dia: { nouvinguts: 8, mobilitat_reduida: 5, gent_gran: 2 }, nit: { nouvinguts: 3 } },
+  },
+  {
+    id: "espai_comunitari",
+    nom: "Espai comunitari obert",
+    descripcio: "Casal gratuït per a totes les edats i orígens: deures, català, gent gran i entitats del barri.",
+    cost: 60,
+    efectes: {
+      dia: { activitat: 8, seguretat: 3 },
+      nit: { activitat: 2 },
+    },
+    // Un lloc on estar sense haver de pagar, i on els veïns es coneixen.
+    modificadorsPerfil: { dia: { nouvinguts: 8, adolescents: 6, gent_gran: 4, sense_llar: 3, entitats: 8 } },
+  },
+  {
+    id: "pista_esportiva",
+    nom: "Pista esportiva oberta",
+    descripcio: "Pista de bàsquet o futbol d'accés lliure, amb llum fins a les 22h.",
+    cost: 50,
+    efectes: {
+      dia: { activitat: 10, soroll: 6 },
+      nit: { activitat: 6, soroll: 5, seguretat: 3 },
+    },
+    modificadorsPerfil: { dia: { adolescents: 10, joves: 4 }, nit: { adolescents: 3 } },
+  },
+  {
+    id: "carril_bici_bus",
+    nom: "Carril bici i parades de bus segures",
+    descripcio: "Carril bici connectat i parades de bus il·luminades i accessibles; es perden places d'aparcament.",
+    cost: 55,
+    efectes: {
+      dia: { accessibilitat: 8, soroll: -4, comerc: -3 },
+      nit: { accessibilitat: 4, seguretat: 3 },
+    },
+    // Menys aparcament i càrrega i descàrrega més lluny per al comerç.
+    modificadorsPerfil: {
+      dia: { mobilitat_activa: 10, comerciants: -4, adolescents: 3 },
+      nit: { mobilitat_activa: 5, dones: 2 },
+    },
+  },
+  {
+    id: "taula_convivencia",
+    nom: "Taula de convivència del barri",
+    descripcio: "Trobada periòdica amb mediadora on veïns, locals, joves i entitats pacten normes d'ús de la plaça.",
+    cost: 15,
+    efectes: {
+      dia: { soroll: -2, neteja: 3 },
+      nit: { soroll: -4, seguretat: 2 },
+    },
+    // Funciona si tothom hi va: els efectes són petits però ningú queda fora de la conversa.
+    modificadorsPerfil: {
+      dia: { entitats: 10, veinat: 3, comerciants: 2, nouvinguts: 2, adolescents: 2 },
+      nit: { joves: 2, entitats: 4 },
+    },
   },
 ];
 

@@ -22,6 +22,9 @@ export const VEUS: Record<ProfileId, { voiceId: string; nom: string }> = {
   veinat: { voiceId: process.env.VEU_VEINAT || "nPczCjzI2devNBz1zQrb", nom: "Brian" },
   nouvinguts: { voiceId: process.env.VEU_NOUVINGUTS || "onwK4e9ZLuTAKqWW03F9", nom: "Daniel" },
   sense_llar: { voiceId: process.env.VEU_SENSE_LLAR || "N2lVS1w4EtoT3dxV8SKq", nom: "Callum" },
+  adolescents: { voiceId: process.env.VEU_ADOLESCENTS || "FGY2WhTYpPnrIDTdsKH5", nom: "Laura" },
+  mobilitat_activa: { voiceId: process.env.VEU_MOBILITAT_ACTIVA || "SAz9YHcvj6GT2YYXdXww", nom: "River" },
+  entitats: { voiceId: process.env.VEU_ENTITATS || "EXAVITQu4vr4xnSDxMaL", nom: "Sarah" },
 };
 
 /**
@@ -39,6 +42,9 @@ const VEUS_GRATUITES: Record<ProfileId, { voiceId: string; nom: string }> = {
   veinat: { voiceId: "nPczCjzI2devNBz1zQrb", nom: "Brian" },
   nouvinguts: { voiceId: "onwK4e9ZLuTAKqWW03F9", nom: "Daniel" },
   sense_llar: { voiceId: "N2lVS1w4EtoT3dxV8SKq", nom: "Callum" },
+  adolescents: { voiceId: "FGY2WhTYpPnrIDTdsKH5", nom: "Laura" },
+  mobilitat_activa: { voiceId: "SAz9YHcvj6GT2YYXdXww", nom: "River" },
+  entitats: { voiceId: "EXAVITQu4vr4xnSDxMaL", nom: "Sarah" },
 };
 
 /** eleven_v3 és el model més expressiu i el que cobreix més idiomes (català inclòs). */

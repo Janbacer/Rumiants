@@ -82,9 +82,24 @@ Així cada número de la pantalla es pot explicar i la demo és reproduïble.
 ### El model
 
 - **6 indicadors** (0–100): soroll, neteja, seguretat percebuda, vida i activitat, accessibilitat, activitat econòmica.
-- **9 col·lectius** (`packages/engine/src/data/perfils.ts`), cadascun amb una persona, els interessos que **defensa** i matisos que eviten estereotips: veïnat resident (Josep), gent gran (Rosa), joves (Pau), comerç de proximitat i hostaleria (Jordi), dones (Laia), famílies i infants (Marta), persones amb discapacitat (Àlex), veïnat d'origen divers (Youssef) i persones sense llar i temporeres (Mamadou). Cap col·lectiu és "el problema": tots tenen interessos legítims i guanyen o perden segons la decisió. Cada perfil té una sensibilitat a cada indicador entre −1 i 1.
+- **12 col·lectius** (`packages/engine/src/data/perfils.ts`), cadascun amb una persona, els interessos que **defensa**, els **eixos del repte** que cobreix i matisos que eviten estereotips. Cap col·lectiu és "el problema": tots tenen interessos legítims i guanyen o perden segons la decisió. Cada perfil té una sensibilitat a cada indicador entre −1 i 1.
+
+  | Eix del repte | Col·lectius que el defensen |
+  |---|---|
+  | Civisme i convivència | Veïnat resident (Josep), comerç i hostaleria (Jordi), veïnat d'origen divers (Youssef), entitats (Dolors) |
+  | Neteja i soroll | Veïnat resident, gent gran (Rosa), comerç i hostaleria, famílies i infants (Marta) |
+  | Mobilitat | Vianants, ciclistes i usuaris del bus (Sara), famílies, persones amb discapacitat (Àlex), adolescents (Nora) |
+  | Ús de l'espai públic | Joves (Pau), comerç, dones (Laia), veïnat d'origen divers, persones sense llar (Mamadou), adolescents |
+  | Seguretat i percepció de seguretat | Dones, persones sense llar, vianants i ciclistes |
+  | Perspectiva de gènere | Dones (amb matisos LGTBI també a joves) |
+  | Accessibilitat | Persones amb discapacitat, gent gran, vianants i ciclistes |
+  | Inclusió | Veïnat d'origen divers, persones sense llar, joves, persones amb discapacitat, entitats |
+  | Diversitat generacional | Gent gran, joves, famílies i infants, adolescents |
+  | Mediació i resolució de conflictes | Entitats i mediació comunitària, veïnat resident |
+
+  Un test comprova que cap eix es queda sense qui el defensi i que cap col·lectiu és invisible (tots tenen prou respostes en algun barri).
 - **10 barris** de Lleida (polígons de l'Emma), cadascun amb indicadors de dia i de nit i la presència de cada perfil. Les propostes poden tenir a més un **lloc concret** dins del barri (xinxeta al mapa); el càlcul es fa per barris.
-- **18 accions** al catàleg (entre d'altres, retirar bancs antiacampada, punt d'acollida per a temporers i informació per a tothom) (`packages/engine/src/data/accions.ts`). Ampliar el catàleg enriqueix el joc sense tocar el motor.
+- **22 accions** al catàleg (entre d'altres, retirar bancs antiacampada, punt d'acollida per a temporers, informació per a tothom, espai comunitari, pista esportiva oberta, carril bici i bus, i taula de convivència) (`packages/engine/src/data/accions.ts`). Ampliar el catàleg enriqueix el joc sense tocar el motor.
 - **Satisfacció** = `50 + 50·tanh(2·x/50)`, amb `x` = mitjana ponderada per sensibilitat de (indicador − 50) + efectes directes.
 - **Aversió a la pèrdua** (Kahneman i Tversky): en la reacció a una proposta, les pèrdues pesen ×2. La satisfacció a escala ciutat és l'objectiva.
 - **Acceptació**: un perfil accepta si la pèrdua percebuda no supera 3 punts. **Consens** = % ponderat per presència a la zona.

@@ -447,3 +447,62 @@ describe("franja sempre", () => {
     expect(informe.consens).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe("col·lectius i eixos del repte", () => {
+  it("cada eix del repte té com a mínim un col·lectiu que el defensa", async () => {
+    const { EIXOS, PERFILS_DATA } = await import("../src");
+    for (const eix of EIXOS) {
+      const qui = PERFILS.filter((p) => PERFILS_DATA[p].eixos.includes(eix));
+      expect(qui.length, eix).toBeGreaterThan(0);
+    }
+  });
+
+  it("cada col·lectiu té persona, matisos, què defensa i eixos", async () => {
+    const { PERFILS_DATA } = await import("../src");
+    for (const p of PERFILS) {
+      const d = PERFILS_DATA[p];
+      expect(d.persona.matisos.length, p).toBeGreaterThanOrEqual(2);
+      expect(d.defensa.length, p).toBeGreaterThanOrEqual(2);
+      expect(d.eixos.length, p).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("cap col·lectiu és invisible: tots tenen prou respostes en algun barri", async () => {
+    const { respostesSimulades, dadesSuficients } = await import("../src");
+    const e = estatInicial();
+    for (const p of PERFILS) {
+      const visible = ZONES.some((z) => (["dia", "nit"] as const).some((f) => dadesSuficients(respostesSimulades(e, z, f, p))));
+      expect(visible, p).toBe(true);
+    }
+  });
+
+  it("una pista oberta és el que més agrada als adolescents", () => {
+    const { impactes } = simula(estatInicial(), {
+      titol: "Pista als Instituts",
+      zonaId: "instituts",
+      franja: "dia",
+      accions: [{ accioId: "pista_esportiva", intensitat: 1 }],
+    }).informe;
+    const millor = [...impactes].sort((a, b) => b.delta - a.delta)[0]!;
+    expect(millor.perfilId).toBe("adolescents");
+  });
+
+  it("el carril bici té un dilema: hi guanya qui va a peu o en bici i hi perd el comerç", () => {
+    const { impactes } = simula(estatInicial(), {
+      titol: "Carril bici a la Rambla Ferran",
+      zonaId: "rambla_ferran_estacio",
+      franja: "dia",
+      accions: [{ accioId: "carril_bici_bus", intensitat: 1 }],
+    }).informe;
+    const d = (id: string) => impactes.find((i) => i.perfilId === id)!.delta;
+    expect(d("mobilitat_activa")).toBeGreaterThan(0);
+    expect(d("comerciants")).toBeLessThan(0);
+  });
+
+  it("la mediació agrada més a les entitats que la policia", () => {
+    const amb = (accioId: string) =>
+      simula(estatInicial(), { titol: accioId, zonaId: "universitat", franja: "nit", accions: [{ accioId, intensitat: 1 }] })
+        .informe.impactes.find((i) => i.perfilId === "entitats")!.delta;
+    expect(amb("taula_convivencia")).toBeGreaterThan(amb("patrulla_policial"));
+  });
+});

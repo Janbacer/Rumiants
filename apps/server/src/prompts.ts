@@ -9,6 +9,7 @@ import {
   LLOCS,
   PERFILS,
   PERFILS_DATA,
+  EIX_NOMS,
   ZONES_DATA,
   type InformeSimulacio,
 } from "@mangala/engine";
@@ -31,7 +32,7 @@ const LLOCS_TXT = Object.entries(LLOCS)
 
 const PERFILS_TXT = PERFILS.map((id) => {
   const p = PERFILS_DATA[id];
-  return `- ${id} — ${p.persona.nom}, ${p.persona.edat} anys (${p.collectiu}). ${p.persona.descripcio} Defensa: ${p.defensa.join(" ")} Matisos: ${p.persona.matisos.join(" ")}`;
+  return `- ${id} — ${p.persona.nom}, ${p.persona.edat} anys (${p.collectiu}). ${p.persona.descripcio} Eixos: ${p.eixos.map((e) => EIX_NOMS[e]).join(", ")}. Defensa: ${p.defensa.join(" ")} Matisos: ${p.persona.matisos.join(" ")}`;
 }).join("\n");
 
 const BASE = `Formes part de "Convivència en joc", una experiència interactiva per a la ciutat de Lleida dins del Pacte per la Convivència i el Civisme.

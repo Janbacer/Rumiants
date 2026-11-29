@@ -26,8 +26,42 @@ export const PERFILS = [
   "veinat",
   "nouvinguts",
   "sense_llar",
+  "adolescents",
+  "mobilitat_activa",
+  "entitats",
 ] as const;
 export type ProfileId = (typeof PERFILS)[number];
+
+/**
+ * Eixos del repte de la Paeria. Cada col·lectiu en defensa uns quants; entre
+ * tots els col·lectius, tots els eixos tenen algú que els defensa (hi ha test).
+ */
+export const EIXOS = [
+  "civisme",
+  "neteja_soroll",
+  "mobilitat",
+  "espai_public",
+  "seguretat",
+  "genere",
+  "accessibilitat",
+  "inclusio",
+  "generacional",
+  "mediacio",
+] as const;
+export type EixId = (typeof EIXOS)[number];
+
+export const EIX_NOMS: Record<EixId, string> = {
+  civisme: "Civisme i convivència",
+  neteja_soroll: "Neteja i soroll",
+  mobilitat: "Mobilitat",
+  espai_public: "Ús de l'espai públic",
+  seguretat: "Seguretat i percepció de seguretat",
+  genere: "Perspectiva de gènere",
+  accessibilitat: "Accessibilitat",
+  inclusio: "Inclusió",
+  generacional: "Diversitat generacional",
+  mediacio: "Mediació i resolució de conflictes",
+};
 
 /** Els 10 barris de Lleida que fem servir (polígons a data/barris.geo.ts). */
 export const ZONES = [
@@ -70,6 +104,8 @@ export interface Perfil {
   collectiu: string;
   /** Què defensa el col·lectiu a l'espai públic. La IA hi recolza les reaccions i la mediació. */
   defensa: string[];
+  /** Eixos del repte que aquest col·lectiu defensa (vegeu EIXOS). */
+  eixos: EixId[];
   /**
    * Com respon la satisfacció a cada indicador, en [-1, 1].
    * Positiu: li agrada que l'indicador pugi. Negatiu: li molesta.
