@@ -39,11 +39,19 @@ export const ORIGEN: Record<PropostaPendent["origen"], string> = {
   paeria: "🏛️ Paeria",
 };
 
-/** Vots totals: els de la resta de la ciutadania més el teu. */
-export function votsTotals(p: PropostaPendent, vot?: Vot) {
+/** El teu vot compta doble a les propostes del barri on vius (no a les de tota la ciutat). */
+export const pesVot = (p: PropostaPendent, barri: ZoneId | null) =>
+  barri && p.proposta.abast !== "ciutat" && p.proposta.zonaId === barri ? 2 : 1;
+
+/** Vots totals: els de la resta de la ciutadania més el teu (ponderat pel teu barri). */
+export function votsTotals(p: PropostaPendent, vot?: Vot, barri: ZoneId | null = null) {
   const v = p.vots ?? { favor: 0, contra: 0 };
-  return { favor: v.favor + (vot === "favor" ? 1 : 0), contra: v.contra + (vot === "contra" ? 1 : 0) };
+  const w = pesVot(p, barri);
+  return { favor: v.favor + (vot === "favor" ? w : 0), contra: v.contra + (vot === "contra" ? w : 0) };
 }
+
+/** Pes d'una queixa: plena al teu barri, la meitat fora (si has dit on vius). */
+export const pesQueixa = (zonaId: ZoneId, barri: ZoneId | null) => (!barri || zonaId === barri ? 1 : 0.5);
 
 /** On és: "Tota la ciutat", "📍 Plaça..." o el barri. */
 export function onEs(p: Proposta): string {

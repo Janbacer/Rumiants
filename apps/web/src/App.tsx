@@ -13,8 +13,9 @@ import { useMemo, useState } from "react";
 import { PaginaAjuntament } from "./components/PaginaAjuntament";
 import { PaginaCiutada } from "./components/PaginaCiutada";
 import { PaginaJoc } from "./components/PaginaJoc";
+import { Entrada, alies, type Sessio } from "./components/Entrada";
 import { MenuCiutada, Portada } from "./components/Portada";
-import type { PropostaJoc, PropostaPendent, Vot } from "./propostes";
+import { pesQueixa, type PropostaJoc, type PropostaPendent, type Vot } from "./propostes";
 
 /**
  * Navegació i estat compartit.
@@ -28,7 +29,7 @@ import type { PropostaJoc, PropostaPendent, Vot } from "./propostes";
  *
  * En el prototip tot viu en memòria del navegador: si recarregues, es torna a començar.
  */
-type Pantalla = "portada" | "paeria" | "menu" | "real" | "joc";
+type Pantalla = "portada" | "entrada-paeria" | "entrada-ciutada" | "paeria" | "menu" | "real" | "joc";
 
 let comptador = 0;
 const nouId = () => `p${++comptador}`;
@@ -101,8 +102,14 @@ export default function App() {
   const [propostesJoc, setPropostesJoc] = useState<PropostaJoc[]>(propostesJocInicials);
   /** Situació inicial del joc: la Lleida real en el moment d'entrar-hi. */
   const [inicialJoc, setInicialJoc] = useState<EstatCiutat>(real);
-  /** Identificador anònim d'aquesta persona: només serveix per a "una persona, una veu". */
-  const [autor] = useState(() => `anon-${Math.random().toString(36).slice(2, 8)}`);
+  /** Sessions anònimes (una per rol). L'id és una empremta: serveix per a "una persona, una veu". */
+  const [sessioPaeria, setSessioPaeria] = useState<Sessio | null>(null);
+  const [sessioCiutada, setSessioCiutada] = useState<Sessio | null>(null);
+  const autor = sessioCiutada?.id ?? "anonim";
+  const barri = sessioCiutada?.barri ?? null;
+  const usuariCiutada = sessioCiutada
+    ? `Veí/veïna anònim ${alies(sessioCiutada)}${barri ? ` · ${real.zones[barri].nom}` : ""}`
+    : "";
 
   function afegeix(p: Omit<PropostaPendent, "id" | "estat">): string {
     const id = nouId();
@@ -134,7 +141,7 @@ export default function App() {
     });
 
   function queixa(q: Omit<Queixa, "estat" | "id" | "autor" | "moment">): Queixa["estat"] {
-    const r = registraQueixa(base, queixes, { ...q, id: `q${Date.now()}`, autor, moment: Date.now() });
+    const r = registraQueixa(base, queixes, { ...q, pes: pesQueixa(q.zonaId, barri), id: `q${Date.now()}`, autor, moment: Date.now() });
     setBase(r.estat);
     setQueixes((qs) => [r.queixa, ...qs]);
     return r.queixa.estat;
@@ -179,11 +186,44 @@ export default function App() {
 
   switch (pantalla) {
     case "portada":
-      return <Portada estat={real} onTria={(r) => setPantalla(r === "paeria" ? "paeria" : "menu")} />;
+      return (
+        <Portada
+          estat={real}
+          onTria={(r) =>
+            setPantalla(r === "paeria" ? (sessioPaeria ? "paeria" : "entrada-paeria") : sessioCiutada ? "menu" : "entrada-ciutada")
+          }
+        />
+      );
+    case "entrada-paeria":
+    case "entrada-ciutada": {
+      const rol = pantalla === "entrada-paeria" ? "paeria" : "ciutada";
+      return (
+        <Entrada
+          key={rol}
+          rol={rol}
+          estat={real}
+          onEntra={(s) => {
+            if (rol === "paeria") {
+              setSessioPaeria(s);
+              setPantalla("paeria");
+            } else {
+              setSessioCiutada(s);
+              setPantalla("menu");
+            }
+          }}
+          onTorna={() => setPantalla("portada")}
+        />
+      );
+    }
     case "menu":
       return (
         <MenuCiutada
           estat={real}
+          usuari={usuariCiutada}
+          onTancaSessio={() => {
+            setSessioCiutada(null);
+            setPantalla("portada");
+          }}
           onTria={(p) => {
             if (p === "joc") setInicialJoc(real);
             setPantalla(p);
@@ -198,6 +238,8 @@ export default function App() {
           propostes={propostes}
           queixes={queixes}
           vots={vots}
+          barriVotant={barri}
+          usuari={sessioPaeria ? `Personal de la Paeria ${alies(sessioPaeria)}` : ""}
           onAfegeix={afegeix}
           onValida={valida}
           onRebutja={rebutja}
@@ -213,6 +255,8 @@ export default function App() {
           real={real}
           propostes={propostes}
           vots={vots}
+          barri={barri}
+          usuari={usuariCiutada}
           onVota={vota}
           onAfegeix={afegeix}
           onQueixa={queixa}
@@ -228,6 +272,7 @@ export default function App() {
           onEsborra={(id) => setPropostesJoc((ps) => ps.filter((p) => p.id !== id))}
           onAfegeix={(p) => setPropostesJoc((ps) => [{ id: nouId(), proposta: p, activa: true }, ...ps])}
           onRestaura={() => setPropostesJoc(propostesJocInicials())}
+          usuari={usuariCiutada}
           onSurt={() => setPantalla("menu")}
         />
       );

@@ -3,6 +3,32 @@ import type { ReactNode } from "react";
 import logoPaeria from "../assets/logo-paeria.png";
 import { Mapa } from "./Mapa";
 
+/**
+ * Icona de la ciutadania: el rombe de doble línia de l'escut de la Paeria amb tres
+ * persones a dins (veïnat divers que comparteix la ciutat). Mateix vermell que el logo.
+ */
+function IconaCiutadania() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-14 w-14" role="img" aria-label="Ciutadania">
+      <g fill="none" stroke="#e30613" strokeLinejoin="miter">
+        <path d="M32 2 L62 32 L32 62 L2 32 Z" strokeWidth="2.6" />
+        <path d="M32 9 L55 32 L32 55 L9 32 Z" strokeWidth="1.6" />
+      </g>
+      <g fill="#e30613" opacity="0.75">
+        <circle cx="21" cy="30" r="3.6" />
+        <path d="M15 43 a6 6 0 0 1 12 0 Z" />
+        <circle cx="43" cy="30" r="3.6" />
+        <path d="M37 43 a6 6 0 0 1 12 0 Z" />
+      </g>
+      {/* La persona del mig, per davant, amb un contorn blanc que la separa. */}
+      <g fill="#e30613" stroke="#fff" strokeWidth="1.6">
+        <circle cx="32" cy="25" r="5.2" />
+        <path d="M23 43 a9 9 0 0 1 18 0 Z" />
+      </g>
+    </svg>
+  );
+}
+
 function Opcio(props: { icona: ReactNode; titol: string; text: string; onClick: () => void }) {
   return (
     <button onClick={props.onClick} className="targeta-blanca flex w-72 flex-col gap-1.5 p-6 text-left">
@@ -16,7 +42,7 @@ function Opcio(props: { icona: ReactNode; titol: string; text: string; onClick: 
 }
 
 /** Pantalla vermella amb el mapa de Lleida girant de fons. */
-function Pantalla(props: { estat: EstatCiutat; titol: string; text: string; children: ReactNode; peu?: ReactNode }) {
+export function Pantalla(props: { estat: EstatCiutat; titol: string; text: string; children: ReactNode; peu?: ReactNode }) {
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
       <div className="pointer-events-none absolute inset-0" aria-hidden>
@@ -54,7 +80,7 @@ export function Portada(props: { estat: EstatCiutat; onTria: (rol: "paeria" | "c
         onClick={() => props.onTria("paeria")}
       />
       <Opcio
-        icona="🙋"
+        icona={<IconaCiutadania />}
         titol="Ciutadà"
         text="Consulta com està la teva ciutat, vota i fes propostes o queixes. O juga a provar idees en una Lleida simulada."
         onClick={() => props.onTria("ciutada")}
@@ -64,20 +90,34 @@ export function Portada(props: { estat: EstatCiutat; onTria: (rol: "paeria" | "c
 }
 
 /** Menú del ciutadà: la informació real i el joc, separats. */
-export function MenuCiutada(props: { estat: EstatCiutat; onTria: (p: "real" | "joc") => void; onTorna: () => void }) {
+export function MenuCiutada(props: {
+  estat: EstatCiutat;
+  usuari: string;
+  onTria: (p: "real" | "joc") => void;
+  onTorna: () => void;
+  onTancaSessio: () => void;
+}) {
   return (
     <Pantalla
       estat={props.estat}
       titol="Què vols fer?"
       text="La informació real i el joc van per separat: el que facis al joc no canvia res de la ciutat real."
       peu={
-        <button onClick={props.onTorna} className="btn-tornar-vermell mt-8">
-          ← Torna
-        </button>
+        <div className="mt-8 flex flex-col items-center gap-3">
+          <span className="insignia-blanca">✓ {props.usuari}</span>
+          <div className="flex gap-2">
+            <button onClick={props.onTorna} className="btn-tornar-vermell">
+              ← Torna
+            </button>
+            <button onClick={props.onTancaSessio} className="btn-tornar-vermell">
+              Tanca la sessió
+            </button>
+          </div>
+        </div>
       }
     >
       <Opcio
-        icona="📊"
+        icona="🏙️"
         titol="Lleida real"
         text="La situació actual per barri i les propostes en votació. Vota, proposa solucions o explica un problema."
         onClick={() => props.onTria("real")}

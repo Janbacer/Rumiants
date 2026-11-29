@@ -33,6 +33,8 @@ export interface Queixa {
   /** "sempre": el problema hi és de dia i de nit (mig punt a cada franja). */
   franja: FranjaProposta;
   tema: IndicatorId;
+  /** Pes de la queixa (1 al barri on vius; menys fora). Per defecte, 1. */
+  pes?: number;
   perfilId?: ProfileId;
   /** Text ja moderat. Només el veu la Paeria. */
   text: string;
@@ -58,13 +60,13 @@ export function queixesBase(estat: EstatCiutat, zonaId: ZoneId, franja: Franja, 
 }
 
 /** Efecte d'una queixa comptada: empeny l'indicador una mica cap a "pitjor" (és percepció veïnal). */
-function aplicaQueixa(estat: EstatCiutat, q: Pick<Queixa, "zonaId" | "franja" | "tema">): EstatCiutat {
+function aplicaQueixa(estat: EstatCiutat, q: Pick<Queixa, "zonaId" | "franja" | "tema" | "pes">): EstatCiutat {
   const nou = structuredClone(estat);
   const franges: Franja[] = q.franja === "sempre" ? ["dia", "nit"] : [q.franja];
   const signe = INDICADOR_DEFS[q.tema]?.invers ? 1 : -1;
   for (const f of franges) {
     const ind = nou.zones[q.zonaId].indicadors[f];
-    ind[q.tema] = Math.max(0, Math.min(100, ind[q.tema] + (signe * PES_QUEIXA) / franges.length));
+    ind[q.tema] = Math.max(0, Math.min(100, ind[q.tema] + (signe * PES_QUEIXA * (q.pes ?? 1)) / franges.length));
   }
   return nou;
 }

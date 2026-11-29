@@ -19,6 +19,7 @@ export function PaginaJoc(props: {
   onAfegeix: (p: PropostaJoc["proposta"]) => void;
   onRestaura: () => void;
   onSurt: () => void;
+  usuari: string;
 }) {
   const [benvinguda, setBenvinguda] = useState(true);
   const [afegint, setAfegint] = useState(false);
@@ -48,6 +49,7 @@ export function PaginaJoc(props: {
       onZona={selecciona}
       titol="🎮 Joc · Simulació"
       colorCap="joc"
+      usuari={props.usuari}
       onSurt={props.onSurt}
       marcaLlegenda="la teva partida"
       franja={

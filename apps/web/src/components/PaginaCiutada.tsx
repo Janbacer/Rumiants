@@ -1,6 +1,6 @@
 import { ZONES_DATA, type EstatCiutat, type Lloc, type Proposta, type Queixa, type ZoneId } from "@mangala/engine";
 import { useState } from "react";
-import { ORIGEN, onEs, votsTotals, type PropostaPendent, type Vot } from "../propostes";
+import { ORIGEN, onEs, pesVot, votsTotals, type PropostaPendent, type Vot } from "../propostes";
 import { Formulari } from "./Formulari";
 import { Marc } from "./Marc";
 import { Situacio } from "./Situacio";
@@ -14,13 +14,16 @@ export function PaginaCiutada(props: {
   real: EstatCiutat;
   propostes: PropostaPendent[];
   vots: Record<string, Vot>;
+  barri: ZoneId | null;
+  usuari: string;
   onVota: (id: string, v: Vot) => void;
   onAfegeix: (p: Omit<PropostaPendent, "id" | "estat">) => string;
   onQueixa: (q: Omit<Queixa, "estat" | "id" | "autor" | "moment">) => Queixa["estat"];
   onSurt: () => void;
 }) {
   const [pestanya, setPestanya] = useState("situacio");
-  const [zonaSel, setZonaSel] = useState<ZoneId | null>(null);
+  // Si has dit on vius, comencem pel teu barri.
+  const [zonaSel, setZonaSel] = useState<ZoneId | null>(props.barri);
   const [lloc, setLloc] = useState<Lloc | null>(null);
   const [obert, setObert] = useState<"proposta" | "queixa" | null>(null);
   const [destacada, setDestacada] = useState<string | null>(null);
@@ -40,7 +43,8 @@ export function PaginaCiutada(props: {
 
   function Targeta({ p }: { p: PropostaPendent }) {
     const vot = props.vots[p.id];
-    const v = votsTotals(p, vot);
+    const v = votsTotals(p, vot, props.barri);
+    const doble = pesVot(p, props.barri) > 1;
     const total = v.favor + v.contra || 1;
     return (
       <div id={`proposta-${p.id}`} className={`targeta space-y-2 p-3 ${destacada === p.id ? "activa" : ""}`}>
@@ -61,6 +65,7 @@ export function PaginaCiutada(props: {
         </button>
         {p.estat === "pendent" ? (
           <>
+            {doble && <div className="text-[11.5px] font-semibold text-[var(--groc-clar)]">🏠 Hi vius: el teu vot compta doble</div>}
             <div className="flex h-1.5 overflow-hidden rounded-full bg-white/10">
               <div className="bg-emerald-500" style={{ width: `${(v.favor / total) * 100}%` }} />
               <div className="bg-rose-500" style={{ width: `${(v.contra / total) * 100}%` }} />
@@ -99,6 +104,7 @@ export function PaginaCiutada(props: {
       onZona={seleccionaZona}
       titol="📊 Lleida real"
       colorCap="realitat"
+      usuari={props.usuari}
       onSurt={props.onSurt}
       pestanyes={[
         { id: "situacio", etiqueta: "Situació" },

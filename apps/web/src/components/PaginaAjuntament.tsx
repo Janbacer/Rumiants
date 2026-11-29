@@ -27,6 +27,9 @@ export function PaginaAjuntament(props: {
   propostes: PropostaPendent[];
   queixes: Queixa[];
   vots: Record<string, Vot>;
+  /** Barri del ciutadà que ha votat en aquesta demo (pondera el seu vot). */
+  barriVotant: ZoneId | null;
+  usuari: string;
   onAfegeix: (p: Omit<PropostaPendent, "id" | "estat">) => string;
   onValida: (id: string) => void;
   onRebutja: (id: string) => void;
@@ -115,6 +118,7 @@ export function PaginaAjuntament(props: {
       }}
       titol="🏛️ Ajuntament · Paeria"
       colorCap=""
+      usuari={props.usuari}
       onSurt={props.onSurt}
       marcaLlegenda={pSim ? "simulant" : undefined}
       franja={
@@ -143,7 +147,7 @@ export function PaginaAjuntament(props: {
             informe={resultat.informe}
             etiqueta={ORIGEN[pSim.origen]}
             perque={pSim.perque}
-            vots={pSim.origen === "ia" ? undefined : votsTotals(pSim, props.vots[pSim.id])}
+            vots={pSim.origen === "ia" ? undefined : votsTotals(pSim, props.vots[pSim.id], props.barriVotant)}
             onTanca={() => setSimulant(null)}
           >
             <button
@@ -197,7 +201,7 @@ export function PaginaAjuntament(props: {
           <div className="titol-seccio">Pendents</div>
           {pendents.length === 0 && <p className="text-sm text-slate-400">No hi ha propostes pendents.</p>}
           {pendents.map((p) => {
-            const v = votsTotals(p, props.vots[p.id]);
+            const v = votsTotals(p, props.vots[p.id], props.barriVotant);
             const actiu = simulant === p.id;
             return (
               <div key={p.id} className={`targeta space-y-2 p-3 ${actiu ? "activa" : ""}`}>

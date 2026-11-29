@@ -16,6 +16,8 @@ export function Marc(props: {
   /** "" (vermell Paeria), "joc" (blau) o "realitat" (ambre). */
   colorCap: "" | "joc" | "realitat";
   onSurt: () => void;
+  /** Qui ha entrat (anònim): substitueix el subtítol. */
+  usuari?: string;
   /** Franja sota la capçalera (nota, recomptes...). */
   franja?: ReactNode;
   pestanyes?: { id: string; etiqueta: string }[];
@@ -72,7 +74,7 @@ export function Marc(props: {
         <div className={`cap-panell ${props.colorCap}`}>
           <div className="min-w-0">
             <h2 className="truncate">{props.titol}</h2>
-            <div className="text-[11px] font-medium text-white/75">Convivència en Joc · Lleida</div>
+            <div className="truncate text-[11px] font-medium text-white/80">{props.usuari ? `✓ ${props.usuari}` : "Convivència en Joc · Lleida"}</div>
           </div>
           <button onClick={props.onSurt} className="xip hover:bg-black/50">
             Surt

@@ -9,7 +9,8 @@ Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mec�
 
 ## Pantalles
 
-- **Portada**: dos rols, **Ajuntament** i **Ciutadà** (sense registre per a la presentació). El ciutadà tria després entre **Lleida real** i **Joc**, que van per separat.
+- **Portada**: dos rols, **Ajuntament** i **Ciutadà**.
+- **Inici de sessió en 2 passos** (després de triar el rol): 1) **verifica't** amb codi per SMS (a la demo no s'envia res: el codi, `123456`, surt a la pantalla) o amb **idCAT / VÀLid** (simulat); 2) **tria el teu barri** (opcional, només ciutadania). El servidor no desa el mòbil: només una empremta HMAC (`SECRET_ANONIMAT`) per a "una persona, una veu". Al barri on vius el teu vot compta doble i les teves queixes compten sencer (fora, la meitat); la Lleida real s'obre directament al teu barri. El ciutadà tria després entre **Lleida real** i **Joc**, que van per separat.
 - **Vista general**: la satisfacció i els problemes són generals (dia i nit ponderats). Mapa per barris amb vistes **Satisfacció** i **Desigualtat** (diferència de satisfacció entre el col·lectiu més i el menys satisfet; abans en dèiem "conflicte"). A la portada, el mapa gira de fons.
 - **Ajuntament**:
   - **Situació** per col·lectiu, per sector (tema) i per barri; al barri, **on és la diferència més gran** entre col·lectius. A la ciutat, KPIs generals (satisfacció, desigualtat, barris en alerta) i cada bloc (col·lectiu, sector, barri) és desplegable.

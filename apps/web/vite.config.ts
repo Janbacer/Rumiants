@@ -10,6 +10,7 @@ export default defineConfig({
   envPrefix: ["VITE_", "MAPBOX_"],
   server: {
     host: true, // accessible des dels mòbils de la mateixa xarxa (mode jurat)
-    proxy: { "/api": "http://localhost:8787" },
+    // PORT_API permet provar contra un altre servidor (per defecte, el 8787).
+    proxy: { "/api": `http://localhost:${process.env.PORT_API || 8787}` },
   },
 });

@@ -176,6 +176,16 @@ export function Mapa(props: {
           duration: 0,
         },
       );
+      // Si ja hi ha un barri triat en obrir (p. ex. el teu barri), hi anem.
+      const sel = darrer.current.zonaSel;
+      if (sel)
+        map.flyTo({
+          center: darrer.current.estat.zones[sel].coordenades,
+          zoom: 14.6,
+          pitch: 50,
+          duration: 1800,
+          padding: { left: 360, right: 0, top: 60, bottom: 0 },
+        });
     });
     map.on("click", "barris-fons", (e) => {
       const id = e.features?.[0]?.properties?.id as ZoneId | undefined;

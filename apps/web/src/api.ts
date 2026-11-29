@@ -102,6 +102,9 @@ export const api = {
   media: (informe: InformeSimulacio) => post<Mediacio>("/api/media", informe),
   situacio: (estat: EstatCiutat, alerta: Alerta) => post<SituacioIA>("/api/situacio", { estat, alerta }),
   queixa: (text: string, zonaId?: ZoneId, franja?: Franja) => post<RespostaQueixa>("/api/queixa", { text, zonaId, franja }),
+  /** Verificació anònima: torna una empremta, mai el número. */
+  entra: (cos: { metode: "sms"; telefon: string; codi?: string } | { metode: "idcat" }) =>
+    post<{ enviat?: boolean; codiDemo?: string; verificat?: boolean; id?: string }>("/api/entra", cos),
   similar: (
     nova: { titol: string; text: string; zonaId: ZoneId; abast?: string; accions: string[] },
     existents: { id: string; titol: string; zonaId: ZoneId; abast?: string; accions: string[] }[],

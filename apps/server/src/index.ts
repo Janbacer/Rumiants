@@ -1,4 +1,5 @@
 import { serve } from "@hono/node-server";
+import { createHmac, randomBytes } from "node:crypto";
 import { ACCIONS, FRANGES, INDICADORS, LLOCS, PERFILS, ZONES, type Alerta, type EstatCiutat, type InformeSimulacio } from "@mangala/engine";
 import { Hono } from "hono";
 import { z } from "zod/v4";
@@ -237,6 +238,35 @@ app.post("/api/veus", async (c) => {
 });
 
 /** Informe del motor → alternatives de mediació (el client les verifica amb el motor). */
+/**
+ * Verificació anònima: comprovem que ets una persona, però no guardem qui ets.
+ * - SMS (simulat a la demo: el codi és sempre DEMO_CODI_SMS). Del mòbil només en queda
+ *   una empremta HMAC amb una clau secreta: serveix per a "una persona, una veu" i no
+ *   permet recuperar el número. El número no es desa ni s'escriu als registres.
+ * - idCAT / VÀLid: simulat; en la versió real seria el servei oficial de la Generalitat.
+ */
+const SECRET_ANONIMAT = process.env.SECRET_ANONIMAT || randomBytes(32).toString("hex");
+const CODI_SMS = process.env.DEMO_CODI_SMS || "123456";
+const empremta = (valor: string) => createHmac("sha256", SECRET_ANONIMAT).update(valor).digest("hex");
+
+app.post("/api/entra", async (c) => {
+  const body = z
+    .discriminatedUnion("metode", [
+      z.object({ metode: z.literal("sms"), telefon: z.string(), codi: z.string().optional() }),
+      z.object({ metode: z.literal("idcat") }),
+    ])
+    .parse(await c.req.json());
+  if (body.metode === "idcat") {
+    return c.json({ verificat: true, id: empremta(`idcat:${randomBytes(16).toString("hex")}`).slice(0, 24) });
+  }
+  const telefon = body.telefon.replace(/[\s.-]/g, "");
+  if (!/^(\+34)?[67]\d{8}$/.test(telefon)) return c.json({ error: "Escriu un mòbil espanyol vàlid (9 xifres)." }, 400);
+  // Pas 1: "enviem" el codi. A la demo no s'envia res: el mostrem a la pantalla.
+  if (!body.codi) return c.json({ enviat: true, codiDemo: CODI_SMS });
+  if (body.codi.trim() !== CODI_SMS) return c.json({ error: "El codi no és correcte." }, 400);
+  return c.json({ verificat: true, id: empremta(`sms:${telefon.slice(-9)}`).slice(0, 24) });
+});
+
 app.post("/api/media", async (c) => {
   const informe = (await c.req.json()) as InformeSimulacio;
   const { data, font } = await demanaJSON({
