@@ -1,0 +1,76 @@
+{
+  "reaccions": [
+    {
+      "perfilId": "gent_gran",
+      "frase": "Per fi a la nit es pot descansar una mica sense tant de rebombori a la plaça, i amb aquesta llum nova em sento molt més segura quan trepitjo el carrer.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Més bancs per poder descansar durant el dia."
+    },
+    {
+      "perfilId": "joves",
+      "frase": "Entenc que cal dormir, però tancar-ho tot tan d'hora ens treu l'únic espai que tenim per trobar-nos sense gastar diners, i això no ens ajuda gaire.",
+      "emocio": "rebuig",
+      "que_canviaria": "Ampliar una mica l'horari dels caps de setmana."
+    },
+    {
+      "perfilId": "comerciants",
+      "frase": "La seguretat va bé, però tancar les terrasses a les onze ens talla les potes just quan començava a animar-se l'ambient del bar al vespre.",
+      "emocio": "preocupacio",
+      "que_canviaria": "Flexibilitzar el tancament només els divendres i dissabtes."
+    },
+    {
+      "perfilId": "dones",
+      "frase": "Tornar a casa de nit amb aquests carrers ben il·luminats i agents dialogant em dona una tranquil·litat que feia molt de temps que trobava a faltar.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Mantenir la llum durant tota la matinada."
+    },
+    {
+      "perfilId": "families",
+      "frase": "Notem molta més pau al vespre i els nens poden dormir sense sorolls excessius, tot i que trobem a faltar una mica més de vida a la plaça.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Activitats culturals familiars a la tarda."
+    },
+    {
+      "perfilId": "mobilitat_reduida",
+      "frase": "Amb la nova il·luminació veig perfectament els obstacles de la vorera de nit, i el silenci fa que transitar per la zona sigui molt més còmode.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Vigilar que les taules no envaeixin el pas durant el dia."
+    },
+    {
+      "perfilId": "veinat",
+      "frase": "Després de tants mesos patint per conciliar el son, aquesta baixada de decibels i la presència de mediadors ens torna finalment la salut i el descans.",
+      "emocio": "entusiasme",
+      "que_canviaria": "Continuar amb reunions periòdiques de seguiment."
+    },
+    {
+      "perfilId": "nouvinguts",
+      "frase": "Tenir un barri més tranquil a la nit ajuda a conviure millor, encara que ens sap greu que el comerç local perdi una mica de negoci.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Més informació multilingüe sobre les normes de convivència."
+    },
+    {
+      "perfilId": "sense_llar",
+      "frase": "Els carrers tan il·luminats i amb gent mediant em fan sentir molt més protegit de nit quan busco un racó tranquil per descansar a prop.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Assegurar un allotjament digne a més llarg termini."
+    },
+    {
+      "perfilId": "adolescents",
+      "frase": "El carrer està molt més segur amb tanta llum i mediadors amables, i tot i que abaixen la persiana aviat, almenys podem passejar tranquils.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Un espai obert permès fins a la mitjanit els caps de setmana."
+    },
+    {
+      "perfilId": "mobilitat_activa",
+      "frase": "Caminar o anar en bici per la zona de nit és molt més segur ara que està ben il·luminada i hi ha menys trànsit i corredors imprudents.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Connectar millor els carrils bici amb el centre."
+    },
+    {
+      "perfilId": "entitats",
+      "frase": "El diàleg i la mediació estan demostrant ser la millor via per rebaixar la tensió nocturna sense haver de recórrer constantment a les sancions.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Enfortir la taula de convivència amb més recursos."
+    }
+  ]
+}

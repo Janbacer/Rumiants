@@ -1,0 +1,76 @@
+{
+  "reaccions": [
+    {
+      "perfilId": "gent_gran",
+      "frase": "Ara em sento molt més segura caminant pel parc quan enfosqueix d'hora a l'hivern, i veure la llum em dona tranquil·litat per tornar a casa amb el meu bastó.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Posar algun banc més a prop dels fanals per poder descansar."
+    },
+    {
+      "perfilId": "joves",
+      "frase": "Està molt bé tenir el camí ben il·luminat quan tornem tard de la universitat o de la feina, sense haver d'anar amb por pels racons foscos.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Que la llum arribi també a les zones de gespa menys transitades."
+    },
+    {
+      "perfilId": "comerciants",
+      "frase": "Tenir els accessos al parc amb bona llum a la nit fa que la gent es mogui amb més confiança per tot l'entorn del barri i millora l'ambient general.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Res, creiem que així ja funciona perfectament per a tothom."
+    },
+    {
+      "perfilId": "dones",
+      "frase": "Poder passar pel costat del riu de nit amb aquesta llum càlida em treu aquella sensació d'inseguretat quan torno sola a peu després del meu torn.",
+      "emocio": "entusiasme",
+      "que_canviaria": "Assegurar-nos que no quedi cap tram sense visibilitat als accessos secundaris."
+    },
+    {
+      "perfilId": "families",
+      "frase": "Si sortim tard d'una passejada o d'alguna activitat, ara el camí principal del parc inspira molta més confiança per portar els nens de la mà.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Mantenir els llums encesos fins a una hora prudencial de la nit."
+    },
+    {
+      "perfilId": "mobilitat_reduida",
+      "frase": "Amb el camí ben il·luminat veig perfectament qualsevol petit desnivell o obstacle del terra quan vaig amb la cadira de rodes, guanyant molta autonomia.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Comprovar que la llum enfoqui directament els passos de vianants propers."
+    },
+    {
+      "perfilId": "veinat",
+      "frase": "Un carrer i un parc ben il·luminats a la nit ajuden a tenir un entorn més segur i tranquil, on podem passejar sense preocupacions innecessàries.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Velar perquè la llum no molesti les finestres dels habitatges més propers."
+    },
+    {
+      "perfilId": "nouvinguts",
+      "frase": "Tots tenim dret a caminar pel barri a qualsevol hora amb tranquil·litat, i tenir el parc ben il·luminat ajuda molt a sentir-nos part d'un espai segur.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Posar algun senyal clar i il·luminat que indiqui les sortides del parc."
+    },
+    {
+      "perfilId": "sense_llar",
+      "frase": "La foscor sempre és el pitjor enemic quan no tens un sostre i has de passar la nit al ras; almenys ara hi ha més llum i visibilitat.",
+      "emocio": "entusiasme",
+      "que_canviaria": "Que la il·luminació s'acompanyi d'espais d'acollida dignes per a tothom."
+    },
+    {
+      "perfilId": "adolescents",
+      "frase": "És genial poder travessar el parc amb les amigues a la tarda i vespre sense haver d'anar pendents de la foscor quan tornem de fer esport.",
+      "emocio": "entusiasme",
+      "que_canviaria": "Res, la millora es nota molt a l'hora de tornar a casa."
+    },
+    {
+      "perfilId": "mobilitat_activa",
+      "frase": "Anar amb bicicleta pel parc quan ja s'ha fet fosc ara és molt més segur perquè veig de lluny els vianants i qualsevol obstacle al camí.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Connectar aquesta il·luminació amb la dels carrils bici de l'entorn."
+    },
+    {
+      "perfilId": "entitats",
+      "frase": "Il·luminar els espais públics clau és una demanda històrica que afavoreix la convivència i fa que el veïnat s'apropi a gaudir del parc amb seguretat.",
+      "emocio": "satisfaccio",
+      "que_canviaria": "Continuar dialogant amb el veïnat per detectar si queden punts foscos."
+    }
+  ]
+}

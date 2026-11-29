@@ -54,6 +54,9 @@ export function Entrada(props: {
 
   /** Auth0: finestra emergent (correu amb codi o Google). El servidor verifica el token. */
   async function entraAuth0() {
+    // La finestra s'obre ara, dins del clic: Safari (iPhone) bloqueja les finestres que
+    // s'obren després d'una espera, i abans hem de carregar la llibreria d'Auth0.
+    const popup = window.open("", "auth0:authorize:popup", "width=420,height=640,resizable,scrollbars=yes");
     setMetode("auth0");
     setCarregant(true);
     setError(null);
@@ -64,12 +67,13 @@ export function Entrada(props: {
         clientId: AUTH0_CLIENT!,
         authorizationParams: { redirect_uri: window.location.origin },
       });
-      await client.loginWithPopup();
+      await client.loginWithPopup({}, { popup: popup ?? undefined, timeoutInSeconds: 300 });
       const claims = await client.getIdTokenClaims();
       if (!claims?.__raw) throw new Error("No s'ha completat l'inici de sessió.");
       // Tanquem la sessió d'Auth0 a l'app: només ens quedem l'empremta anònima.
       await crida({ metode: "auth0", token: claims.__raw });
     } catch (e) {
+      if (popup && !popup.closed) popup.close();
       setError((e as Error).message);
       setCarregant(false);
     }

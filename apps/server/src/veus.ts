@@ -21,7 +21,7 @@ export const VEUS: Record<ProfileId, { voiceId: string; nom: string }> = {
   // Sense veu catalana triada encara: veus "premade" fins que l'equip en triï una a la Voice Library.
   veinat: { voiceId: process.env.VEU_VEINAT || "nPczCjzI2devNBz1zQrb", nom: "Brian" },
   nouvinguts: { voiceId: process.env.VEU_NOUVINGUTS || "onwK4e9ZLuTAKqWW03F9", nom: "Daniel" },
-  sense_llar: { voiceId: process.env.VEU_SENSE_LLAR || "N2lVS1w4EtoT3dxV8SKq", nom: "Callum" },
+  sense_llar: { voiceId: process.env.VEU_SENSE_LLAR || "N2lVS1w4EtoT3dr4eOWO", nom: "Callum" },
   adolescents: { voiceId: process.env.VEU_ADOLESCENTS || "FGY2WhTYpPnrIDTdsKH5", nom: "Laura" },
   mobilitat_activa: { voiceId: process.env.VEU_MOBILITAT_ACTIVA || "SAz9YHcvj6GT2YYXdXww", nom: "River" },
   entitats: { voiceId: process.env.VEU_ENTITATS || "EXAVITQu4vr4xnSDxMaL", nom: "Sarah" },
@@ -41,7 +41,7 @@ const VEUS_GRATUITES: Record<ProfileId, { voiceId: string; nom: string }> = {
   mobilitat_reduida: { voiceId: "cjVigY5qzO86Huf0OWal", nom: "Eric" },
   veinat: { voiceId: "nPczCjzI2devNBz1zQrb", nom: "Brian" },
   nouvinguts: { voiceId: "onwK4e9ZLuTAKqWW03F9", nom: "Daniel" },
-  sense_llar: { voiceId: "N2lVS1w4EtoT3dxV8SKq", nom: "Callum" },
+  sense_llar: { voiceId: "N2lVS1w4EtoT3dr4eOWO", nom: "Callum" },
   adolescents: { voiceId: "FGY2WhTYpPnrIDTdsKH5", nom: "Laura" },
   mobilitat_activa: { voiceId: "SAz9YHcvj6GT2YYXdXww", nom: "River" },
   entitats: { voiceId: "EXAVITQu4vr4xnSDxMaL", nom: "Sarah" },
