@@ -1,6 +1,7 @@
 import type { EstatCiutat } from "@mangala/engine";
 import type { ReactNode } from "react";
-import logoPaeria from "../assets/logo-paeria.png";
+import escutPaeria from "../assets/escut-paeria.png";
+import { Logo } from "./Logo";
 import { Mapa } from "./Mapa";
 
 /**
@@ -51,6 +52,9 @@ export function Pantalla(props: { estat: EstatCiutat; titol: string; text: strin
       {/* Vel vermell: deixa veure el mapa però manté el text llegible. */}
       <div className="vel-portada pointer-events-none absolute inset-0" aria-hidden />
       <div className="relative flex h-full flex-col items-center justify-center overflow-y-auto p-6 text-center">
+        <div className="mb-4 rounded-2xl bg-white/95 px-4 py-2.5 shadow-xl">
+          <Logo className="h-16 w-auto" />
+        </div>
         <span className="insignia-blanca mb-4">HackEPS 2026 · Lleida</span>
         <h1 className="mb-3 text-4xl font-extrabold tracking-tight drop-shadow-lg sm:text-6xl">{props.titol}</h1>
         <p className="mb-9 max-w-xl text-base leading-relaxed text-white/95 drop-shadow sm:text-lg">{props.text}</p>
@@ -74,7 +78,7 @@ export function Portada(props: { estat: EstatCiutat; onTria: (rol: "paeria" | "c
       peu={<p className="mt-8 max-w-md text-xs text-white/70">Anònim: no guardem qui ets. Només col·lectius, mai noms.</p>}
     >
       <Opcio
-        icona={<img src={logoPaeria} alt="La Paeria · Ajuntament de Lleida" className="h-14 w-auto" />}
+        icona={<img src={escutPaeria} alt="Escut de la Paeria" className="h-14 w-14" />}
         titol="Ajuntament"
         text="Mira la situació per col·lectiu, sector i barri. Simula, valida o rebutja propostes i busca acords amb IA."
         onClick={() => props.onTria("paeria")}
