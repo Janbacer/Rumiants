@@ -1,6 +1,14 @@
-import { estatInicial, type EstatCiutat, type InformeSimulacio } from "@mangala/engine";
+import {
+  estatInicial,
+  registraQueixa,
+  resolRevisio,
+  type EstatCiutat,
+  type InformeSimulacio,
+  type Queixa,
+} from "@mangala/engine";
 import { useState } from "react";
 import { novaProposta, propostesExemple, tancaConsulta, type PropostaFormal } from "./consulta";
+import { Participa, type PerfilCiutada } from "./components/Participa";
 import { MenuCiutada, Portada, type Pantalla } from "./components/Portada";
 import { Simulador } from "./components/Simulador";
 import { Valorar } from "./components/Valorar";
@@ -21,6 +29,48 @@ export default function App() {
   const [inicialJoc, setInicialJoc] = useState<EstatCiutat>(inicialReal);
   const [joc, setJoc] = useState<EstatCiutat>(inicialReal);
   const [propostes, setPropostes] = useState<PropostaFormal[]>(propostesExemple);
+  const [queixes, setQueixes] = useState<Queixa[]>([]);
+  const [perfil, setPerfil] = useState<PerfilCiutada | null>(null);
+  /** Identificador anònim d'aquesta persona (en la versió real vindria de l'idCAT, xifrat). */
+  const [autor] = useState(() => `anon-${Math.random().toString(36).slice(2, 8)}`);
+
+  /** Queixa moderada → regles de participació del motor (una veu per persona, onades). */
+  function afegeixQueixa(nova: Omit<Queixa, "estat">): Queixa {
+    const r = registraQueixa(real, queixes, nova);
+    setReal(r.estat);
+    setQueixes((qs) => [r.queixa, ...qs]);
+    return r.queixa;
+  }
+
+  function revisaQueixa(id: string, valida: boolean) {
+    const q = queixes.find((x) => x.id === id);
+    if (!q) return;
+    const r = resolRevisio(real, q, valida);
+    setReal(r.estat);
+    setQueixes((qs) => qs.map((x) => (x.id === id ? r.queixa : x)));
+  }
+
+  /** Per a la demo: arriben moltes queixes iguals de comptes nous en pocs minuts. */
+  function simulaOnada() {
+    let e = real;
+    let qs = queixes;
+    const ara = Date.now();
+    for (let i = 0; i < 7; i++) {
+      const r = registraQueixa(e, qs, {
+        id: `onada${ara}-${i}`,
+        autor: `nou-${ara}-${i}`,
+        zonaId: "pardinyes",
+        franja: "dia",
+        tema: "neteja",
+        text: "El parc està ple de brutícia i ningú no fa res.",
+        moment: ara + i * 1000,
+      });
+      e = r.estat;
+      qs = [r.queixa, ...qs];
+    }
+    setReal(e);
+    setQueixes(qs);
+  }
 
   function entra(p: Pantalla) {
     if (p === "joc") {
@@ -50,6 +100,18 @@ export default function App() {
   if (pantalla === "menu-ciutada")
     return <MenuCiutada onTria={entra} enConsulta={propostes.filter((p) => p.estat === "consulta").length} />;
   if (pantalla === "valorar") return <Valorar propostes={propostes} onVota={vota} onTorna={surtCiutada} />;
+  if (pantalla === "participa")
+    return (
+      <Participa
+        estat={real}
+        perfil={perfil}
+        queixes={queixes}
+        autor={autor}
+        onPerfil={setPerfil}
+        onQueixa={afegeixQueixa}
+        onTorna={surtCiutada}
+      />
+    );
 
   if (pantalla === "paeria")
     return (
@@ -63,6 +125,9 @@ export default function App() {
         onPresenta={presenta}
         onResol={resol}
         onTancaConsultes={tancaConsultes}
+        queixes={queixes}
+        onRevisaQueixa={revisaQueixa}
+        onSimulaOnada={simulaOnada}
         onReinicia={() => {
           const e = estatInicial();
           setInicialReal(e);
@@ -86,6 +151,9 @@ export default function App() {
         onPresenta={presenta}
         onResol={resol}
         onTancaConsultes={tancaConsultes}
+        queixes={queixes}
+        onRevisaQueixa={revisaQueixa}
+        onSimulaOnada={simulaOnada}
         onReinicia={() => entra("joc")}
         onSurt={surtCiutada}
       />
@@ -103,6 +171,9 @@ export default function App() {
       onPresenta={presenta}
       onResol={resol}
       onTancaConsultes={tancaConsultes}
+      queixes={queixes}
+      onRevisaQueixa={revisaQueixa}
+      onSimulaOnada={simulaOnada}
       onReinicia={() => {}}
       onSurt={surtCiutada}
     />

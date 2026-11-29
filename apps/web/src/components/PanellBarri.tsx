@@ -1,9 +1,14 @@
 import {
   INDICADOR_DEFS,
+  MIN_RESPOSTES,
   PERFILS_DATA,
   ZONES_DATA,
+  dadesSuficients,
   diagnosiZona,
+  respostesSimulades,
+  resumQueixes,
   type Alerta,
+  type Queixa,
   type EstatCiutat,
   type Franja,
   type ZoneId,
@@ -17,6 +22,9 @@ import { paraulaConflicte, paraulaSatisfaccio } from "../text";
  */
 export function PanellBarri(props: {
   estat: EstatCiutat;
+  /** Vista de la ciutadania: amaga col·lectius amb poques respostes. */
+  privat: boolean;
+  queixes: Queixa[];
   zonaId: ZoneId;
   franja: Franja;
   alertes: Alerta[];
@@ -29,6 +37,7 @@ export function PanellBarri(props: {
   const altra = diagnosiZona(props.estat, props.zonaId, props.franja === "nit" ? "dia" : "nit");
   const alertes = props.alertes.filter((a) => a.zonaId === props.zonaId);
   const ind = props.estat.zones[props.zonaId].indicadors[props.franja];
+  const temes = resumQueixes(props.estat, props.queixes, props.zonaId, props.franja).slice(0, 3);
 
   return (
     <div className="space-y-4">
@@ -77,6 +86,17 @@ export function PanellBarri(props: {
         <div className="text-xs uppercase tracking-wider text-slate-400">Com hi estan els veïns</div>
         {d.perfils.map((p) => {
           const pf = PERFILS_DATA[p.perfilId];
+          const n = respostesSimulades(props.estat, props.zonaId, props.franja, p.perfilId);
+          if (props.privat && !dadesSuficients(n)) {
+            return (
+              <div key={p.perfilId} className="rounded-lg border border-dashed border-slate-800 p-2.5 text-sm text-slate-500">
+                <b className="text-slate-400">{pf.persona.nom}</b> · {pf.collectiu}
+                <div className="text-xs">
+                  Dades insuficients (menys de {MIN_RESPOSTES} respostes): no es mostren per protegir qui ha opinat.
+                </div>
+              </div>
+            );
+          }
           return (
             <div
               key={p.perfilId}
@@ -113,6 +133,21 @@ export function PanellBarri(props: {
           );
         })}
       </div>
+
+      {temes.length > 0 && (
+        <div className="space-y-1 text-sm">
+          <div className="text-xs uppercase tracking-wider text-slate-400">De què es queixen més</div>
+          {temes.map((t) => (
+            <div key={t.tema} className="flex justify-between">
+              <span>{INDICADOR_DEFS[t.tema]?.nom}</span>
+              <span className="tabular-nums text-slate-300">
+                {props.privat && t.total < MIN_RESPOSTES ? `menys de ${MIN_RESPOSTES}` : `${t.total} queixes`}
+              </span>
+            </div>
+          ))}
+          <div className="text-[11px] text-slate-500">Inclou una base de queixes simulades (prototip).</div>
+        </div>
+      )}
 
       <div className="space-y-1 text-xs text-slate-400">
         <div className="uppercase tracking-wider">Indicadors</div>

@@ -2,7 +2,7 @@
  * Portada i menú de ciutadà (disseny de l'Emma).
  * Per a la demo, triar el rol substitueix l'entrada amb DNI / idCAT.
  */
-export type Pantalla = "portada" | "menu-ciutada" | "paeria" | "joc" | "proposta" | "valorar";
+export type Pantalla = "portada" | "menu-ciutada" | "paeria" | "joc" | "proposta" | "valorar" | "participa";
 
 function Targeta(props: { icona: string; titol: string; text: string; onClick: () => void; extra?: string }) {
   return (
@@ -60,6 +60,12 @@ export function MenuCiutada(props: { onTria: (p: Pantalla) => void; enConsulta: 
           titol="Juga a governar Lleida"
           text="Una còpia de la ciutat per provar decisions sense tocar la real. Pots comparar-la amb la realitat."
           onClick={() => props.onTria("joc")}
+        />
+        <Targeta
+          icona="💬"
+          titol="Explica què et preocupa"
+          text="Un problema concret del teu barri. La IA el revisa i compta per al mapa, sense dir mai qui l'ha fet."
+          onClick={() => props.onTria("participa")}
         />
         <Targeta
           icona="📝"

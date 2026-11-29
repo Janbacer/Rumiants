@@ -16,6 +16,18 @@ Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mec�
   - **Presenta una proposta**: la IA la interpreta, el motor en calcula l'impacte i, amb un 60% de suport i ≤150 k€, va a **consulta**.
   - **Vota propostes**: 👍/👎 durant 2 setmanes, amb els **resultats ocults** fins que es tanca. L'autor no es mostra mai.
 
+  - **Explica què et preocupa**: onboarding curt (barri, dia o nit, com fas servir l'espai; res sensible) i una queixa en text lliure que la IA modera i classifica.
+
+### Transparència: en les conclusions, no en les persones
+
+- Tothom veu el mateix mapa, les alertes i l'impacte de les propostes. Les veus són personatges que representen un col·lectiu, no persones reals.
+- **Moderació amb IA** (queixes i propostes): només problemes d'espais, serveis o comportaments; mai assenyalar grups de persones per origen, ètnia, religió, gènere, orientació, edat, discapacitat o situació econòmica, ni dades personals. Si no passa, s'explica per què i com reformular-ho.
+- **Una persona, una veu**: cada persona compta una vegada per barri, franja i tema. Una queixa mou l'indicador només 1 punt.
+- **Onades**: 5 o més queixes iguals en 10 minuts queden en revisió i no compten fins que la Paeria les valida.
+- **Mínim de respostes**: a la ciutadania, un col·lectiu amb menys de 10 respostes en un barri surt com a "dades insuficients".
+- **Consultes amb resultats ocults** i propostes sense autor visible ("Un veí o veïna · barri").
+- Regles al motor: `packages/engine/src/participacio.ts` (amb tests).
+
 Disseny de pantalles basat en el prototip de l'Emma (`lleida-3d.html`, que queda com a referència).
 
 ## Arrencar

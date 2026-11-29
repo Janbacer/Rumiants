@@ -1,15 +1,22 @@
 import { serve } from "@hono/node-server";
-import { ACCIONS, FRANGES, LLOCS, PERFILS, ZONES, type Alerta, type EstatCiutat, type InformeSimulacio } from "@mangala/engine";
+import { ACCIONS, FRANGES, INDICADORS, LLOCS, PERFILS, ZONES, type Alerta, type EstatCiutat, type InformeSimulacio } from "@mangala/engine";
 import { Hono } from "hono";
 import { z } from "zod/v4";
 import { ErrorIA, MODEL, MODEL_RAPID, PROVEIDOR, demanaJSON } from "./llm";
-import { SYSTEM_INTERPRETA, SYSTEM_MEDIA, SYSTEM_SITUACIO, SYSTEM_VEUS, descriuAlerta, descriuInforme } from "./prompts";
+import { SYSTEM_INTERPRETA, SYSTEM_MEDIA, SYSTEM_QUEIXA, SYSTEM_SITUACIO, SYSTEM_VEUS, descriuAlerta, descriuInforme } from "./prompts";
 import { VEUS, generaVeu } from "./veus";
 
 const accioIds = ACCIONS.map((a) => a.id) as [string, ...string[]];
 const llocIds = Object.keys(LLOCS) as [string, ...string[]];
 
+const SchemaModeracio = z.object({
+  acceptable: z.boolean(),
+  motiu: z.string().nullable(),
+  suggeriment: z.string().nullable(),
+});
+
 const SchemaInterpretacio = z.object({
+  moderacio: SchemaModeracio,
   dins_competencia: z.boolean(),
   motiu_si_no: z.string().nullable(),
   titol: z.string(),
@@ -53,6 +60,14 @@ const SchemaMediacio = z.object({
       ),
     }),
   ),
+});
+
+const SchemaQueixa = z.object({
+  moderacio: SchemaModeracio,
+  tema: z.enum(INDICADORS).nullable(),
+  zonaId: z.enum(ZONES).nullable(),
+  franja: z.enum(FRANGES).nullable(),
+  textNet: z.string().nullable(),
 });
 
 const SchemaSituacio = z.object({
@@ -109,6 +124,24 @@ app.post("/api/interpreta", async (c) => {
     schema: SchemaInterpretacio,
     system: SYSTEM_INTERPRETA,
     user: `Proposta: """${body.text}"""${pista}`,
+    rapid: true,
+  });
+  return c.json({ ...data, font });
+});
+
+/** Queixa d'un ciutadà → moderada i classificada (tema, barri, franja). */
+app.post("/api/queixa", async (c) => {
+  const body = z
+    .object({ text: z.string().min(3).max(1500), zonaId: z.enum(ZONES).optional(), franja: z.enum(FRANGES).optional() })
+    .parse(await c.req.json());
+  const pistes = [body.zonaId && `barri on viu: ${body.zonaId}`, body.franja && `fa servir l'espai sobretot de ${body.franja}`]
+    .filter(Boolean)
+    .join("; ");
+  const { data, font } = await demanaJSON({
+    nom: "queixa",
+    schema: SchemaQueixa,
+    system: SYSTEM_QUEIXA,
+    user: `Queixa: """${body.text}"""${pistes ? `\nPistes: ${pistes}` : ""}`,
     rapid: true,
   });
   return c.json({ ...data, font });

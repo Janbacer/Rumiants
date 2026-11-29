@@ -1,8 +1,24 @@
-import type { Alerta, EstatCiutat, Franja, InformeSimulacio, ProfileId, ZoneId } from "@mangala/engine";
+import type { Alerta, EstatCiutat, Franja, IndicatorId, InformeSimulacio, ProfileId, ZoneId } from "@mangala/engine";
 
 export type Font = "ia" | "cache";
 
+export interface Moderacio {
+  acceptable: boolean;
+  motiu: string | null;
+  suggeriment: string | null;
+}
+
+export interface RespostaQueixa {
+  moderacio: Moderacio;
+  tema: IndicatorId | null;
+  zonaId: ZoneId | null;
+  franja: Franja | null;
+  textNet: string | null;
+  font: Font;
+}
+
 export interface Interpretacio {
+  moderacio: Moderacio;
   dins_competencia: boolean;
   motiu_si_no: string | null;
   titol: string;
@@ -77,4 +93,5 @@ export const api = {
   veus: (informe: InformeSimulacio) => post<{ reaccions: Reaccio[]; font: Font }>("/api/veus", informe),
   media: (informe: InformeSimulacio) => post<Mediacio>("/api/media", informe),
   situacio: (estat: EstatCiutat, alerta: Alerta) => post<SituacioIA>("/api/situacio", { estat, alerta }),
+  queixa: (text: string, zonaId?: ZoneId, franja?: Franja) => post<RespostaQueixa>("/api/queixa", { text, zonaId, franja }),
 };

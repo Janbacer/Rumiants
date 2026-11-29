@@ -51,6 +51,16 @@ ${PERFILS_TXT}
 
 Escriu sempre en català correcte, proper i natural.`;
 
+/**
+ * Regles de moderació compartides. Objectiu: que les crítiques parlin de problemes
+ * de l'espai públic, mai de grups de persones.
+ */
+const MODERACIO = `Moderació (obligatòria):
+- NO és acceptable si assenyala, culpa o vol excloure un grup de persones per origen, ètnia, religió, gènere, orientació sexual, identitat de gènere, edat, discapacitat o situació econòmica (per exemple: "massa immigrants a la plaça", "que treguin els gitanos", "els joves són un problema").
+- NO és acceptable si conté insults, amenaces, assetjament o dades personals (noms, adreces, telèfons, matrícules) de persones concretes.
+- SÍ és acceptable una queixa dura sobre un problema concret de l'espai o d'un servei (soroll, brutícia, llum, trànsit, accessibilitat, comportaments incívics descrits sense assenyalar col·lectius).
+- Si no és acceptable: explica el motiu amb respecte i sense acusar, i proposa com reformular-ho parlant del problema concret (què passa, on, quan).`;
+
 export const SYSTEM_INTERPRETA = `${BASE}
 
 La teva tasca: una persona (ciutadana, entitat o empresa) escriu una proposta per a Lleida en text lliure. Tradueix-la a accions del catàleg perquè el motor la pugui simular.
@@ -62,7 +72,22 @@ Regles:
 - Si la proposta esmenta un lloc concret, posa'l a "llocId" si és a la llista de llocs coneguts; si no hi és, deixa "llocId" a null i escriu el nom del lloc a "llocNom" (per exemple "Parc de la Mitjana"). Si no esmenta cap lloc concret, tots dos a null.
 - "franja": "nit" si la proposta passa principalment de nit; si no, "dia".
 - Si la proposta no és competència d'un ajuntament, és il·legal, discriminatòria o no és simulable, posa "dins_competencia": false, explica el motiu amb respecte i deixa "accions" buit.
-- El títol ha de ser curt (màxim 8 paraules).`;
+- El títol ha de ser curt (màxim 8 paraules).
+
+${MODERACIO}
+- Omple "moderacio". Si no és acceptable, deixa "accions" buit.`;
+
+export const SYSTEM_QUEIXA = `${BASE}
+
+La teva tasca: un ciutadà explica què li preocupa del seu barri. Modera el text i classifica'l.
+
+${MODERACIO}
+
+Si és acceptable:
+- "tema": l'indicador del motor que millor encaixa (soroll, neteja, seguretat, activitat, accessibilitat, comerc).
+- "zonaId" i "franja": on i quan passa. Si no es diu, fes servir les pistes que et donen; si no n'hi ha, el barri més probable.
+- "textNet": el mateix text amb les dades personals eliminades i sense insults, mantenint el contingut.
+Si no és acceptable: "tema", "zonaId", "franja" i "textNet" a null.`;
 
 export const SYSTEM_VEUS = `${BASE}
 

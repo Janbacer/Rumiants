@@ -15,6 +15,7 @@ import {
   simula,
   type Alerta,
   type EstatCiutat,
+  type Queixa,
   type Franja,
   type InformeSimulacio,
   type Lloc,
@@ -53,7 +54,7 @@ async function resolLloc(r: Interpretacio): Promise<Lloc | undefined> {
   }
 }
 
-type Mode = "apren" | "proposa" | "propostes";
+type Mode = "apren" | "proposa" | "propostes" | "queixes";
 
 /**
  * Qui fa servir el simulador:
@@ -87,6 +88,9 @@ export function Simulador(props: {
   onPresenta: (inf: InformeSimulacio) => void;
   onResol: (id: string, aprovada: boolean) => void;
   onTancaConsultes: () => void;
+  queixes: Queixa[];
+  onRevisaQueixa: (id: string, valida: boolean) => void;
+  onSimulaOnada: () => void;
   onReinicia: () => void;
   onSurt: () => void;
 }) {
@@ -123,6 +127,7 @@ export function Simulador(props: {
   const estatMapa = realitat && props.estatReal ? props.estatReal : estat;
   const pendents = props.propostes.filter((p) => p.estat === "consulta" || p.estat === "tancada");
   const resoltesCiutadanes = props.propostes.filter((p) => p.estat === "aprovada" || p.estat === "rebutjada");
+  const enRevisio = props.queixes.filter((q) => q.estat === "en_revisio").length;
   const pressupostRestant = PRESSUPOST_MANDAT - estat.pressupostGastat;
   const presentabilitat = useMemo(
     () => (informe && origen === "ciutada" ? avaluaPresentacio(estat, informe) : null),
@@ -162,7 +167,7 @@ export function Simulador(props: {
     try {
       const r = await api.interpreta(text, zonaSel ?? undefined);
       setInterpretacio(r);
-      if (r.dins_competencia && r.accions.length > 0) {
+      if (r.moderacio.acceptable && r.dins_competencia && r.accions.length > 0) {
         provaProposta({
           titol: r.titol,
           zonaId: r.zonaId,
@@ -413,6 +418,7 @@ export function Simulador(props: {
             ? ([
                 ["apren", "Alertes"],
                 ["propostes", `Propostes (${pendents.length})`],
+                ["queixes", `Queixes${enRevisio ? ` (${enRevisio} ⚠)` : ""}`],
               ] as const)
             : rol === "joc"
               ? ([["apren", "Decideix"]] as const)
@@ -478,6 +484,67 @@ export function Simulador(props: {
                     {a.preocupacio ? ` per ${INDICADOR_DEFS[a.preocupacio]?.nom.toLowerCase()}` : ""}
                   </div>
                 </button>
+              ))}
+            </>
+          ) : mode === "queixes" ? (
+            <>
+              <p className="text-sm text-slate-300">
+                Queixes de la ciutadania, ja moderades per la IA. Ni la Paeria veu qui les ha fet. Cada persona compta
+                una vegada per tema; les onades queden en revisió fins que les valides.
+              </p>
+              <button
+                onClick={props.onSimulaOnada}
+                className="w-full rounded-lg border border-dashed border-slate-600 py-2 text-xs text-slate-400 hover:border-slate-400 hover:text-white"
+              >
+                Demo: simula una onada de queixes des de comptes nous
+              </button>
+              {props.queixes.length === 0 && (
+                <p className="text-sm text-slate-400">
+                  Encara no ha arribat cap queixa. (El mapa ja inclou una base de queixes simulades per barri.)
+                </p>
+              )}
+              {props.queixes.map((q) => (
+                <div
+                  key={q.id}
+                  className={`space-y-1 rounded-xl border p-3 text-sm ${
+                    q.estat === "en_revisio" ? "border-amber-600 bg-amber-950/30" : "border-slate-800"
+                  }`}
+                >
+                  <div className="flex justify-between gap-2 text-xs text-slate-400">
+                    <span>
+                      {ZONES_DATA[q.zonaId].nom} · {q.franja === "nit" ? "🌙" : "☀️"} ·{" "}
+                      {INDICADOR_DEFS[q.tema]?.nom.toLowerCase()}
+                    </span>
+                    <span
+                      className={
+                        q.estat === "comptada"
+                          ? "text-emerald-400"
+                          : q.estat === "en_revisio"
+                            ? "text-amber-300"
+                            : "text-slate-500"
+                      }
+                    >
+                      {{ comptada: "Compta", repetida: "Repetida", en_revisio: "En revisió", descartada: "Descartada" }[q.estat]}
+                    </span>
+                  </div>
+                  <p className="text-slate-200">“{q.text}”</p>
+                  {q.estat === "en_revisio" && (
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        onClick={() => props.onRevisaQueixa(q.id, true)}
+                        className="flex-1 rounded bg-emerald-700 py-1 text-xs font-semibold hover:bg-emerald-600"
+                      >
+                        Valida
+                      </button>
+                      <button
+                        onClick={() => props.onRevisaQueixa(q.id, false)}
+                        className="flex-1 rounded bg-slate-700 py-1 text-xs font-semibold hover:bg-slate-600"
+                      >
+                        Descarta
+                      </button>
+                    </div>
+                  )}
+                </div>
               ))}
             </>
           ) : mode === "propostes" ? (
@@ -569,7 +636,14 @@ export function Simulador(props: {
               </button>
               {interpretacio && (
                 <div className="rounded-lg bg-slate-900 p-3 text-sm">
-                  {!interpretacio.dins_competencia ? (
+                  {!interpretacio.moderacio.acceptable ? (
+                    <div className="space-y-1">
+                      <p className="text-rose-300">🛑 No la podem publicar així. {interpretacio.moderacio.motiu}</p>
+                      {interpretacio.moderacio.suggeriment && (
+                        <p className="text-slate-300">💡 {interpretacio.moderacio.suggeriment}</p>
+                      )}
+                    </div>
+                  ) : !interpretacio.dins_competencia ? (
                     <p className="text-amber-300">⚠️ {interpretacio.motiu_si_no}</p>
                   ) : (
                     <ul className="space-y-1 text-slate-300">
@@ -609,7 +683,9 @@ export function Simulador(props: {
       {!informe && !alertaSel && zonaSel && (
         <aside className="absolute bottom-4 right-4 top-24 w-[400px] overflow-y-auto rounded-2xl bg-slate-950/85 p-4 backdrop-blur">
           <PanellBarri
-            estat={estat}
+            estat={estatMapa}
+            privat={rol !== "paeria"}
+            queixes={props.queixes}
             zonaId={zonaSel}
             franja={franja}
             alertes={alertes}

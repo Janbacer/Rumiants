@@ -284,3 +284,65 @@ describe("varietat d'alertes", () => {
     expect(a[0]?.id).toBe("mariola:nit");
   });
 });
+
+describe("participació i transparència", () => {
+  const base = (n: number, autor = "u1") => ({
+    id: `q${n}`,
+    autor,
+    zonaId: "universitat" as const,
+    franja: "nit" as const,
+    tema: "soroll" as const,
+    text: "Hi ha molt soroll de les terrasses fins tard.",
+    moment: 1_000_000 + n,
+  });
+
+  it("una queixa compta i mou l'indicador només una mica", async () => {
+    const { registraQueixa, PES_QUEIXA } = await import("../src");
+    const e = estatInicial();
+    const { estat, queixa } = registraQueixa(e, [], base(1));
+    expect(queixa.estat).toBe("comptada");
+    expect(estat.zones.universitat.indicadors.nit.soroll).toBe(e.zones.universitat.indicadors.nit.soroll + PES_QUEIXA);
+  });
+
+  it("una persona, una veu: la mateixa queixa dues vegades no compta", async () => {
+    const { registraQueixa } = await import("../src");
+    const r1 = registraQueixa(estatInicial(), [], base(1));
+    const r2 = registraQueixa(r1.estat, [r1.queixa], base(2));
+    expect(r2.queixa.estat).toBe("repetida");
+    expect(r2.estat).toEqual(r1.estat);
+  });
+
+  it("una onada de queixes iguals en poc temps queda en revisió fins que la Paeria la valida", async () => {
+    const { registraQueixa, resolRevisio, ONADA_LLINDAR } = await import("../src");
+    let e = estatInicial();
+    const qs = [] as ReturnType<typeof registraQueixa>["queixa"][];
+    for (let i = 0; i < ONADA_LLINDAR + 2; i++) {
+      const r = registraQueixa(e, qs, base(i, `nou${i}`));
+      e = r.estat;
+      qs.push(r.queixa);
+    }
+    expect(qs.filter((q) => q.estat === "comptada")).toHaveLength(ONADA_LLINDAR - 1);
+    const enRevisio = qs.filter((q) => q.estat === "en_revisio");
+    expect(enRevisio.length).toBe(3);
+    const abans = e.zones.universitat.indicadors.nit.soroll;
+    const v = resolRevisio(e, enRevisio[0]!, true);
+    expect(v.queixa.estat).toBe("comptada");
+    expect(v.estat.zones.universitat.indicadors.nit.soroll).toBeGreaterThan(abans);
+    const d = resolRevisio(e, enRevisio[1]!, false);
+    expect(d.queixa.estat).toBe("descartada");
+    expect(d.estat).toEqual(e);
+  });
+
+  it("amb poca gent d'un col·lectiu, les dades no es mostren", async () => {
+    const { respostesSimulades, dadesSuficients } = await import("../src");
+    const e = estatInicial();
+    expect(dadesSuficients(respostesSimulades(e, "cappont", "nit", "joves"))).toBe(true);
+    expect(dadesSuficients(respostesSimulades(e, "cappont", "nit", "comerciants"))).toBe(false);
+  });
+
+  it("el resum de queixes posa primer el tema que més pesa", async () => {
+    const { resumQueixes } = await import("../src");
+    const r = resumQueixes(estatInicial(), [], "universitat", "nit");
+    expect(r[0]?.tema).toBe("soroll");
+  });
+});
