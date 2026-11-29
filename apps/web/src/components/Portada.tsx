@@ -1,40 +1,80 @@
+import type { ReactNode } from "react";
+
+function Opcio(props: { icona: string; titol: string; text: string; onClick: () => void }) {
+  return (
+    <button onClick={props.onClick} className="targeta-blanca flex w-72 flex-col gap-1.5 p-6 text-left">
+      <span className="text-2xl" aria-hidden>
+        {props.icona}
+      </span>
+      <span className="text-base font-extrabold uppercase tracking-wide">{props.titol}</span>
+      <span className="text-[13px] font-medium leading-snug text-slate-600">{props.text}</span>
+    </button>
+  );
+}
+
+function Pantalla(props: { titol: string; text: string; children: ReactNode; peu?: ReactNode }) {
+  return (
+    <div className="pantalla-vermella flex h-full flex-col items-center justify-center overflow-y-auto p-6 text-center">
+      <span className="insignia-blanca mb-4">HackEPS 2026 · Lleida</span>
+      <h1 className="mb-3 text-4xl font-extrabold tracking-tight sm:text-6xl">{props.titol}</h1>
+      <p className="mb-9 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">{props.text}</p>
+      <div className="flex flex-wrap justify-center gap-5">{props.children}</div>
+      {props.peu}
+    </div>
+  );
+}
+
 /**
  * Portada (disseny de l'Emma): pantalla vermella i dos rols.
  * Per a la presentació no hi ha registre: triar el rol fa la funció d'entrar.
  */
-export function Portada(props: { onTria: (rol: "paeria" | "joc") => void }) {
+export function Portada(props: { onTria: (rol: "paeria" | "ciutada") => void }) {
   return (
-    <div className="pantalla-vermella flex h-full flex-col items-center justify-center overflow-y-auto p-6 text-center">
-      <span className="insignia-blanca mb-4">HackEPS 2026 · Lleida</span>
-      <h1 className="mb-3 text-4xl font-extrabold tracking-tight sm:text-6xl">Convivència en Joc</h1>
-      <p className="mb-9 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
-        Una ciutat compartida per persones amb necessitats diferents. Cada decisió ajuda algú i en deixa un altre per a
-        més endavant.
-      </p>
-      <div className="flex flex-wrap justify-center gap-5">
-        <button
-          onClick={() => props.onTria("paeria")}
-          className="targeta-blanca flex w-72 flex-col gap-1.5 p-6 text-left"
-        >
-          <span className="text-2xl" aria-hidden>
-            🏛️
-          </span>
-          <span className="text-base font-extrabold uppercase tracking-wide">Ajuntament</span>
-          <span className="text-[13px] font-medium leading-snug text-slate-600">
-            Mira la situació per col·lectiu, sector i barri. Simula, valida o rebutja propostes i busca acords amb IA.
-          </span>
+    <Pantalla
+      titol="Convivència en Joc"
+      text="Una ciutat compartida per persones amb necessitats diferents. Cada decisió ajuda algú i en deixa un altre per a més endavant."
+      peu={<p className="mt-8 max-w-md text-xs text-white/70">Anònim: no guardem qui ets. Només col·lectius, mai noms.</p>}
+    >
+      <Opcio
+        icona="🏛️"
+        titol="Ajuntament"
+        text="Mira la situació per col·lectiu, sector i barri. Simula, valida o rebutja propostes i busca acords amb IA."
+        onClick={() => props.onTria("paeria")}
+      />
+      <Opcio
+        icona="🙋"
+        titol="Ciutadà"
+        text="Consulta com està la teva ciutat, vota i fes propostes o queixes. O juga a provar idees en una Lleida simulada."
+        onClick={() => props.onTria("ciutada")}
+      />
+    </Pantalla>
+  );
+}
+
+/** Menú del ciutadà: la informació real i el joc, separats. */
+export function MenuCiutada(props: { onTria: (p: "real" | "joc") => void; onTorna: () => void }) {
+  return (
+    <Pantalla
+      titol="Què vols fer?"
+      text="La informació real i el joc van per separat: el que facis al joc no canvia res de la ciutat real."
+      peu={
+        <button onClick={props.onTorna} className="btn-tornar-vermell mt-8">
+          ← Torna
         </button>
-        <button onClick={() => props.onTria("joc")} className="targeta-blanca flex w-72 flex-col gap-1.5 p-6 text-left">
-          <span className="text-2xl" aria-hidden>
-            🎮
-          </span>
-          <span className="text-base font-extrabold uppercase tracking-wide">Jugador</span>
-          <span className="text-[13px] font-medium leading-snug text-slate-600">
-            Activa propostes a la teva Lleida, puja la nota de convivència i compara-la amb la ciutat real.
-          </span>
-        </button>
-      </div>
-      <p className="mt-8 max-w-md text-xs text-white/70">Anònim: no guardem qui ets. Només col·lectius, mai noms.</p>
-    </div>
+      }
+    >
+      <Opcio
+        icona="📊"
+        titol="Lleida real"
+        text="La situació actual per barri i les propostes en votació. Vota, proposa solucions o explica un problema."
+        onClick={() => props.onTria("real")}
+      />
+      <Opcio
+        icona="🎮"
+        titol="Joc · Simulació"
+        text="Activa, treu o crea propostes en una Lleida simulada i mira com varien la satisfacció i el conflicte."
+        onClick={() => props.onTria("joc")}
+      />
+    </Pantalla>
   );
 }

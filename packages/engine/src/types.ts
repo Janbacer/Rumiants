@@ -127,6 +127,11 @@ export interface Proposta {
   zonaId: ZoneId;
   /** Lloc concret dins del barri, si n'hi ha. Només afecta el mapa, no el càlcul. */
   lloc?: Lloc;
+  /**
+   * Abast: un barri (per defecte), un lloc concret del barri o tota la ciutat.
+   * Amb "ciutat", l'actuació s'aplica a tots els barris (vegeu aplicaProposta).
+   */
+  abast?: "barri" | "lloc" | "ciutat";
   franja: Franja;
   accions: AccioAplicada[];
   /** Qui proposa: ciutadà, entitat, empresa, Paeria... (informatiu) */

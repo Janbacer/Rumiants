@@ -102,6 +102,10 @@ export const api = {
   media: (informe: InformeSimulacio) => post<Mediacio>("/api/media", informe),
   situacio: (estat: EstatCiutat, alerta: Alerta) => post<SituacioIA>("/api/situacio", { estat, alerta }),
   queixa: (text: string, zonaId?: ZoneId, franja?: Franja) => post<RespostaQueixa>("/api/queixa", { text, zonaId, franja }),
+  similar: (
+    nova: { titol: string; text: string; zonaId: ZoneId; abast?: string; accions: string[] },
+    existents: { id: string; titol: string; zonaId: ZoneId; abast?: string; accions: string[] }[],
+  ) => post<{ similar: boolean; id: string | null; motiu: string | null }>("/api/similar", { nova, existents }),
   recomana: (estat: EstatCiutat, focus?: { zonaId: ZoneId; tema: string; n: number }) =>
     post<{ recomanacions: Recomanacio[]; font: Font }>("/api/recomana", { estat, focus }),
 };

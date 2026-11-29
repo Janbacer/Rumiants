@@ -389,3 +389,21 @@ describe("vista general", () => {
     expect(terrasses.contra).toBeGreaterThan(terrasses.favor);
   });
 });
+
+describe("abast de ciutat", () => {
+  it("una proposta per a tota la ciutat canvia tots els barris", async () => {
+    const { aplicaProposta } = await import("../src");
+    const e = estatInicial();
+    const p = { titol: "Més llum a tota la ciutat", zonaId: "centre_historic" as const, franja: "nit" as const, abast: "ciutat" as const, accions: [{ accioId: "il_luminacio", intensitat: 1 }] };
+    const e2 = aplicaProposta(e, p);
+    for (const z of ZONES) expect(e2.zones[z].indicadors.nit.seguretat).toBeGreaterThan(e.zones[z].indicadors.nit.seguretat);
+  });
+
+  it("una proposta de barri només canvia aquell barri", async () => {
+    const { aplicaProposta } = await import("../src");
+    const e = estatInicial();
+    const e2 = aplicaProposta(e, { titol: "Llum", zonaId: "mariola", franja: "nit", accions: [{ accioId: "il_luminacio", intensitat: 1 }] });
+    expect(e2.zones.cappont).toEqual(e.zones.cappont);
+    expect(e2.zones.mariola).not.toEqual(e.zones.mariola);
+  });
+});

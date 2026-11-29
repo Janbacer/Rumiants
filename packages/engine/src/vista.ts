@@ -122,9 +122,15 @@ export function notaCiutat(estat: EstatCiutat): number {
   return round1(0.6 * mitjana + 0.4 * equitat(estat));
 }
 
+/** Aplica una proposta. Si té abast "ciutat", s'aplica a cada barri. */
+export function aplicaProposta(estat: EstatCiutat, p: Proposta): EstatCiutat {
+  if (p.abast !== "ciutat") return simula(estat, p).estat;
+  return ZONES.reduce((e, zonaId) => simula(e, { ...p, zonaId, lloc: undefined }).estat, estat);
+}
+
 /** Aplica una llista de propostes en ordre (el joc: les que el jugador té activades). */
 export function aplicaPropostes(estat: EstatCiutat, propostes: readonly Proposta[]): EstatCiutat {
-  return propostes.reduce((e, p) => simula(e, p).estat, estat);
+  return propostes.reduce((e, p) => aplicaProposta(e, p), estat);
 }
 
 /**
@@ -132,14 +138,17 @@ export function aplicaPropostes(estat: EstatCiutat, propostes: readonly Proposta
  * dels col·lectius del barri: qui accepta la proposta segons el motor, pel seu pes.
  */
 export function votsSimulats(estat: EstatCiutat, proposta: Proposta): { favor: number; contra: number } {
-  const { informe } = simula(estat, proposta);
-  const pres = estat.zones[proposta.zonaId].presencia[proposta.franja];
+  const zones = proposta.abast === "ciutat" ? ZONES : [proposta.zonaId];
   let favor = 0;
   let contra = 0;
-  for (const i of informe.impactes) {
-    const n = Math.round(pres[i.perfilId] * 30);
-    if (i.accepta) favor += n;
-    else contra += n;
+  for (const zonaId of zones) {
+    const { informe } = simula(estat, { ...proposta, zonaId });
+    const pres = estat.zones[zonaId].presencia[proposta.franja];
+    for (const i of informe.impactes) {
+      const n = Math.round(pres[i.perfilId] * (proposta.abast === "ciutat" ? 8 : 30));
+      if (i.accepta) favor += n;
+      else contra += n;
+    }
   }
   return { favor, contra };
 }

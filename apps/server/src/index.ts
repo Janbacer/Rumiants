@@ -8,6 +8,7 @@ import {
   SYSTEM_MEDIA,
   SYSTEM_QUEIXA,
   SYSTEM_RECOMANA,
+  SYSTEM_SIMILAR,
   SYSTEM_SITUACIO,
   SYSTEM_VEUS,
   descriuAlerta,
@@ -178,6 +179,33 @@ app.post("/api/recomana", async (c) => {
     system: SYSTEM_RECOMANA,
     user: descriuCiutat(body.estat, body.focus),
     effort: "medium",
+  });
+  return c.json({ ...data, font });
+});
+
+/** Proposta nova vs propostes existents → n'hi ha alguna de pràcticament igual? */
+app.post("/api/similar", async (c) => {
+  const body = z
+    .object({
+      nova: z.object({ titol: z.string(), text: z.string(), zonaId: z.enum(ZONES), abast: z.string().optional(), accions: z.array(z.string()) }),
+      existents: z.array(
+        z.object({ id: z.string(), titol: z.string(), zonaId: z.enum(ZONES), abast: z.string().optional(), accions: z.array(z.string()) }),
+      ),
+    })
+    .parse(await c.req.json());
+  if (body.existents.length === 0) return c.json({ similar: false, id: null, motiu: null, font: "ia" });
+  const ids = body.existents.map((e) => e.id) as [string, ...string[]];
+  const schema = z.object({ similar: z.boolean(), id: z.enum(ids).nullable(), motiu: z.string().nullable() });
+  const linia = (p: { titol: string; zonaId: string; abast?: string; accions: string[] }) =>
+    `"${p.titol}" · barri ${p.zonaId}${p.abast === "ciutat" ? " (tota la ciutat)" : ""} · accions: ${p.accions.join(", ")}`;
+  const { data, font } = await demanaJSON({
+    nom: "similar",
+    schema,
+    system: SYSTEM_SIMILAR,
+    user: `Nova: ${linia(body.nova)}\nText de la persona: """${body.nova.text}"""\n\nExistents:\n${body.existents
+      .map((e) => `- id ${e.id}: ${linia(e)}`)
+      .join("\n")}`,
+    rapid: true,
   });
   return c.json({ ...data, font });
 });
