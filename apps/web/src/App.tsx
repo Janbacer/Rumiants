@@ -42,12 +42,19 @@ export default function App() {
     return r.queixa;
   }
 
-  function revisaQueixa(id: string, valida: boolean) {
-    const q = queixes.find((x) => x.id === id);
-    if (!q) return;
-    const r = resolRevisio(real, q, valida);
-    setReal(r.estat);
-    setQueixes((qs) => qs.map((x) => (x.id === id ? r.queixa : x)));
+  /** Revisa un grup de queixes d'una onada d'un sol cop (cada una aplica sobre l'estat anterior). */
+  function revisaQueixes(ids: string[], valida: boolean) {
+    let e = real;
+    const noves = new Map<string, Queixa>();
+    for (const id of ids) {
+      const q = queixes.find((x) => x.id === id);
+      if (!q) continue;
+      const r = resolRevisio(e, q, valida);
+      e = r.estat;
+      noves.set(id, r.queixa);
+    }
+    setReal(e);
+    setQueixes((qs) => qs.map((x) => noves.get(x.id) ?? x));
   }
 
   /** Per a la demo: arriben moltes queixes iguals de comptes nous en pocs minuts. */
@@ -126,7 +133,7 @@ export default function App() {
         onResol={resol}
         onTancaConsultes={tancaConsultes}
         queixes={queixes}
-        onRevisaQueixa={revisaQueixa}
+        onRevisaQueixes={revisaQueixes}
         onSimulaOnada={simulaOnada}
         onReinicia={() => {
           const e = estatInicial();
@@ -152,7 +159,7 @@ export default function App() {
         onResol={resol}
         onTancaConsultes={tancaConsultes}
         queixes={queixes}
-        onRevisaQueixa={revisaQueixa}
+        onRevisaQueixes={revisaQueixes}
         onSimulaOnada={simulaOnada}
         onReinicia={() => entra("joc")}
         onSurt={surtCiutada}
@@ -172,7 +179,7 @@ export default function App() {
       onResol={resol}
       onTancaConsultes={tancaConsultes}
       queixes={queixes}
-      onRevisaQueixa={revisaQueixa}
+      onRevisaQueixes={revisaQueixes}
       onSimulaOnada={simulaOnada}
       onReinicia={() => {}}
       onSurt={surtCiutada}

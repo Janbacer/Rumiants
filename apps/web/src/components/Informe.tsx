@@ -30,14 +30,14 @@ export function Informe(props: {
   return (
     <div className="space-y-4">
       <div>
-        <div className="text-xs uppercase tracking-wider text-slate-400">
+        <div className="titol-seccio">
           {informe.proposta.lloc && `${informe.proposta.lloc.nom} · `}
           {zona.nom} · {informe.proposta.franja === "nit" ? "🌙 nit" : "☀️ dia"}
         </div>
         <h2 className="text-lg font-bold leading-tight">{informe.proposta.titol}</h2>
         <div className="mt-1 flex flex-wrap gap-1">
           {informe.proposta.accions.map((a) => (
-            <span key={a.accioId} className="rounded bg-slate-800 px-2 py-0.5 text-xs">
+            <span key={a.accioId} className="rounded-md bg-black/30 px-2 py-0.5 text-xs text-slate-300">
               {ACCIONS_PER_ID[a.accioId]?.nom} {a.intensitat !== 1 && `×${a.intensitat}`}
             </span>
           ))}
@@ -55,7 +55,7 @@ export function Informe(props: {
           onClick={() =>
             assemblea.sonant || assemblea.carregant ? assemblea.atura() : assemblea.escolta(impactes.map((i) => i.perfilId))
           }
-          className="w-full rounded-lg bg-indigo-500 py-2 text-sm font-semibold text-white hover:bg-indigo-400"
+          className="btn-secundari w-full py-2.5"
         >
           {assemblea.carregant ? "Preparant les veus…" : assemblea.sonant ? "⏹ Atura l'assemblea" : "🔊 Escolta l'assemblea"}
         </button>
@@ -70,8 +70,8 @@ export function Informe(props: {
           return (
             <div
               key={i.perfilId}
-              className={`rounded-lg border bg-slate-900/80 p-3 transition ${
-                assemblea.sonant === i.perfilId ? "scale-[1.02] border-indigo-400 shadow-lg shadow-indigo-500/20" : "border-slate-800"
+              className={`targeta p-3 transition ${
+                assemblea.sonant === i.perfilId ? "activa scale-[1.02] shadow-lg" : ""
               }`}
             >
               <div className="flex items-center gap-2">
@@ -91,7 +91,7 @@ export function Informe(props: {
                       {signe(i.delta)}
                     </span>
                   </div>
-                  <div className="mt-1 flex h-1.5 overflow-hidden rounded bg-slate-800">
+                  <div className="mt-1 flex h-1.5 overflow-hidden rounded bg-white/10">
                     <div className="w-1/2">
                       {i.delta < 0 && <div className="ml-auto h-full bg-rose-500" style={{ width: `${amplada}%` }} />}
                     </div>
@@ -147,7 +147,7 @@ export function Informe(props: {
 
 function Xifra(props: { etiqueta: string; valor: string; sub?: string; color?: string }) {
   return (
-    <div className="rounded-lg bg-slate-900 p-2">
+    <div className="targeta p-2">
       <div className="text-lg font-bold" style={{ color: props.color }}>
         {props.valor}
         {props.sub && <span className="ml-1 text-xs text-slate-400">{props.sub}</span>}

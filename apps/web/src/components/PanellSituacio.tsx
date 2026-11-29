@@ -47,7 +47,7 @@ export function PanellSituacio(props: {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-xs uppercase tracking-wider text-slate-400">
+          <div className="titol-seccio">
             {a.lloc ? `${a.lloc.nom} · ` : ""}
             {z.nom} · {a.franja === "nit" ? "🌙 nit" : "☀️ dia"}
           </div>
@@ -89,12 +89,12 @@ export function PanellSituacio(props: {
 
       {opcions.length > 0 && (
         <div className="space-y-2">
-          <div className="text-xs uppercase tracking-wider text-slate-400">Opcions sobre la taula</div>
+          <div className="titol-seccio">Opcions sobre la taula</div>
           {opcions.map((o) => (
             <button
               key={o.titol}
               onClick={() => props.onOpcio(o.proposta)}
-              className="w-full rounded-lg bg-slate-800 px-3 py-2 text-left hover:bg-slate-700"
+              className="w-full targeta px-3 py-2 text-left"
             >
               <div className="text-sm font-semibold">{o.titol}</div>
               {o.perque && <div className="mt-0.5 text-xs text-slate-400">{o.perque}</div>}
@@ -104,7 +104,7 @@ export function PanellSituacio(props: {
         </div>
       )}
 
-      <details className="rounded-lg border border-slate-800 p-3">
+      <details className="targeta p-3">
         <summary className="cursor-pointer text-sm font-semibold">Munta la teva actuació</summary>
         <div className="mt-3 space-y-1.5">
           {ACCIONS.filter((x) => x.efectes[a.franja] || x.modificadorsPerfil?.[a.franja]).map((x) => {
@@ -151,7 +151,7 @@ export function PanellSituacio(props: {
                 accions: triades.map(([accioId, intensitat]) => ({ accioId, intensitat })),
               })
             }
-            className="mt-2 w-full rounded-lg bg-white py-2 text-sm font-semibold text-slate-950 disabled:opacity-40"
+            className="btn-primari mt-2 w-full py-2.5"
           >
             Simula-la ({Math.round(costPropia)} k€ · queden {Math.round(props.pressupostRestant)} k€)
           </button>

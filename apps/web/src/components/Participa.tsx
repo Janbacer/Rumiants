@@ -76,15 +76,18 @@ export function Participa(props: {
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-slate-950 p-4 sm:p-8">
-      <div className="mx-auto max-w-2xl space-y-5">
-        <button onClick={props.onTorna} className="text-sm text-slate-400 hover:text-white">
-          ← Torna
-        </button>
+    <div className="pantalla-vermella h-full overflow-y-auto p-4 sm:p-8">
+      <div className="panell mx-auto max-w-2xl overflow-hidden rounded-2xl">
+        <div className="cap-panell">
+          <h2>{props.perfil ? "💬 Què et preocupa?" : "👋 Abans de començar"}</h2>
+          <button onClick={props.onTorna} className="xip hover:bg-black/50">
+            ← Torna
+          </button>
+        </div>
+        <div className="space-y-5 p-5">
 
         {!props.perfil ? (
           <div className="space-y-4">
-            <h1 className="text-3xl font-black tracking-tight">Abans de començar</h1>
             <p className="text-sm text-slate-300">
               Tres preguntes per saber com fas servir la ciutat. <b>No et demanem el nom, l'edat exacta, l'origen, el
               gènere ni els ingressos.</b> Les respostes s'agrupen per barri i col·lectiu, i mai es mostren per
@@ -96,7 +99,7 @@ export function Participa(props: {
                 id="onb-barri"
                 value={zonaId}
                 onChange={(e) => setZonaId(e.target.value as ZoneId)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2"
+                className="camp"
               >
                 {ZONES.map((z) => (
                   <option key={z} value={z}>
@@ -112,7 +115,7 @@ export function Participa(props: {
                   <button
                     key={f}
                     onClick={() => setFranja(f)}
-                    className={`flex-1 rounded-lg py-2 ${franja === f ? "bg-white text-slate-950" : "bg-slate-800"}`}
+                    className={`flex-1 rounded-lg py-2 text-sm font-bold ${franja === f ? "bg-[var(--vermell-viu)] text-white" : "btn-secundari"}`}
                   >
                     {f === "dia" ? "☀️ De dia" : "🌙 De nit"}
                   </button>
@@ -126,7 +129,7 @@ export function Participa(props: {
                   <button
                     key={p}
                     onClick={() => setPerfilId(perfilId === p ? null : p)}
-                    className={`rounded-lg p-2 text-left ${perfilId === p ? "bg-white text-slate-950" : "bg-slate-800"}`}
+                    className={`targeta p-2.5 text-left text-sm ${perfilId === p ? "activa" : ""}`}
                   >
                     {PERFILS_DATA[p].collectiu}
                   </button>
@@ -135,21 +138,23 @@ export function Participa(props: {
             </div>
             <button
               onClick={() => props.onPerfil({ zonaId, franja, perfilId })}
-              className="w-full rounded-lg bg-white py-2 font-semibold text-slate-950"
+              className="btn-primari w-full py-2.5"
             >
               Continua
             </button>
           </div>
         ) : (
           <div className="space-y-4">
-            <h1 className="text-3xl font-black tracking-tight">Què et preocupa?</h1>
             <p className="text-sm text-slate-300">
               Explica un problema concret del teu barri: què passa, on i quan. Parla del problema, no de grups de
               persones. Cada persona compta una vegada per tema.
             </p>
-            <div className="text-xs text-slate-400">
-              {ZONES_DATA[props.perfil.zonaId].nom} · {props.perfil.franja === "nit" ? "🌙 de nit" : "☀️ de dia"}
-              {props.perfil.perfilId ? ` · ${PERFILS_DATA[props.perfil.perfilId].collectiu}` : ""}
+            <div className="flex flex-wrap gap-1.5">
+              <span className="badge badge-barri">📍 {ZONES_DATA[props.perfil.zonaId].nom}</span>
+              <span className="badge badge-hora">{props.perfil.franja === "nit" ? "🌙 de nit" : "☀️ de dia"}</span>
+              {props.perfil.perfilId && (
+                <span className="badge badge-autor">{PERFILS_DATA[props.perfil.perfilId].collectiu}</span>
+              )}
             </div>
             <textarea
               id="queixa-text"
@@ -157,12 +162,12 @@ export function Participa(props: {
               onChange={(e) => setText(e.target.value)}
               rows={4}
               placeholder="Ex.: Al carrer de darrere la plaça no hi ha llum i de nit fa por tornar a casa."
-              className="w-full resize-none rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm outline-none focus:border-slate-400"
+              className="camp resize-none"
             />
             <button
               onClick={envia}
               disabled={carregant || text.trim().length < 3}
-              className="w-full rounded-lg bg-white py-2 font-semibold text-slate-950 disabled:opacity-40"
+              className="btn-primari w-full py-2.5"
             >
               {carregant ? "Revisant…" : "Envia"}
             </button>
@@ -181,6 +186,7 @@ export function Participa(props: {
             )}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

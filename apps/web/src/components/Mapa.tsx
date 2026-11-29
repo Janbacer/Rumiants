@@ -35,6 +35,13 @@ const LIMITS: [[number, number], [number, number]] = [
   [0.665, 41.648],
 ];
 
+/** Barris amb el centre molt a prop: separem les etiquetes perquè no se solapin. */
+const ANCORA_ETIQUETA: Partial<Record<ZoneId, "left" | "right" | "top" | "bottom">> = {
+  universitat: "right",
+  centre_historic: "top",
+  rambla_ferran_estacio: "left",
+};
+
 const ESTILS_LLIURES: Record<Franja, string> = {
   dia: "https://tiles.openfreemap.org/styles/positron",
   nit: "https://tiles.openfreemap.org/styles/dark",
@@ -162,6 +169,19 @@ export function Mapa(props: {
     map.on("style.load", () =>
       afegeixCapes(map, darrer.current.estat, darrer.current.franja, darrer.current.zonaSel, darrer.current.vista),
     );
+    // Enquadra els 10 barris tenint en compte el panell de l'esquerra.
+    map.once("load", () => {
+      const punts = ZONES.flatMap((z) => props.estat.zones[z].poligon);
+      const lngs = punts.map((p) => p[0]);
+      const lats = punts.map((p) => p[1]);
+      map.fitBounds(
+        [
+          [Math.min(...lngs), Math.min(...lats)],
+          [Math.max(...lngs), Math.max(...lats)],
+        ],
+        { padding: { left: 380, right: 10, top: 50, bottom: 10 }, pitch: 45, bearing: -10, duration: 0 },
+      );
+    });
     map.on("click", "barris-fons", (e) => {
       const id = e.features?.[0]?.properties?.id as ZoneId | undefined;
       if (id) darrer.current.onZona(id);
@@ -177,7 +197,9 @@ export function Mapa(props: {
       el.appendChild(nom);
       el.onclick = () => darrer.current.onZona(id);
       etiquetes.current[id] = el;
-      new Lib.Marker({ element: el, anchor: "center" }).setLngLat(props.estat.zones[id].coordenades).addTo(map);
+      new Lib.Marker({ element: el, anchor: ANCORA_ETIQUETA[id] ?? "center" })
+        .setLngLat(props.estat.zones[id].coordenades)
+        .addTo(map);
     }
     return () => map.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -241,8 +263,8 @@ export function Mapa(props: {
     const desti = props.lloc?.coordenades ?? props.estat.zones[props.zonaSel].coordenades;
     map.flyTo({
       center: desti,
-      zoom: props.lloc ? 16.8 : 15.6,
-      pitch: 62,
+      zoom: props.lloc ? 16.1 : 15.4,
+      pitch: 55,
       bearing: map.getBearing() + 25,
       duration: 2200,
       essential: true,

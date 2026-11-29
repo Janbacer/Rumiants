@@ -86,7 +86,7 @@ ${MODERACIO}
 Si és acceptable:
 - "tema": l'indicador del motor que millor encaixa (soroll, neteja, seguretat, activitat, accessibilitat, comerc).
 - "zonaId" i "franja": on i quan passa. Si no es diu, fes servir les pistes que et donen; si no n'hi ha, el barri més probable.
-- "textNet": el mateix text amb les dades personals eliminades i sense insults, mantenint el contingut.
+- "textNet": el mateix problema explicat sense res que permeti identificar qui l'ha escrit ni ningú altre: treu noms, adreces exactes (pis, porta), telèfons, matrícules, feines o negocis concrets ("sóc la del quiosc"), relacions familiars i detalls de la vida personal. Mantén el problema, el lloc públic (carrer, plaça, parc) i l'hora. Sense insults.
 Si no és acceptable: "tema", "zonaId", "franja" i "textNet" a null.`;
 
 export const SYSTEM_VEUS = `${BASE}

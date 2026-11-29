@@ -10,9 +10,12 @@ export function Balanc(props: { balanc: BalancMandat; onReinicia: () => void }) 
   const oblidat = PERFILS_DATA[b.mesOblidat];
   const maxAbs = Math.max(1, ...b.perfils.map((p) => Math.abs(p.delta)));
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg space-y-4 rounded-2xl bg-slate-900 p-6 shadow-2xl">
-        <div className="text-xs uppercase tracking-wider text-slate-400">Final del mandat</div>
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+      <div className="panell w-full max-w-lg overflow-hidden rounded-2xl">
+        <div className="cap-panell">
+          <h2>Final del mandat</h2>
+        </div>
+        <div className="space-y-4 p-6">
         <h2 className="text-2xl font-black leading-tight">
           Has ajudat sobretot {amb(ajudat.persona.nom)}. Qui més s'ha quedat enrere és {amb(oblidat.persona.nom)}.
         </h2>
@@ -30,7 +33,7 @@ export function Balanc(props: { balanc: BalancMandat; onReinicia: () => void }) 
                     {signe(p.delta)}
                   </span>
                 </div>
-                <div className="mt-1 flex h-1.5 overflow-hidden rounded bg-slate-800">
+                <div className="mt-1 flex h-1.5 overflow-hidden rounded bg-white/10">
                   <div className="w-1/2">
                     {p.delta < 0 && <div className="ml-auto h-full bg-rose-500" style={{ width: `${w * 2}%` }} />}
                   </div>
@@ -43,13 +46,13 @@ export function Balanc(props: { balanc: BalancMandat; onReinicia: () => void }) 
           })}
         </div>
         <div className="grid grid-cols-2 gap-2 text-center text-sm">
-          <div className="rounded-lg bg-slate-800 p-2">
+          <div className="targeta p-2">
             <div className="text-lg font-bold">
               {b.equitatAbans} → {b.equitatDespres}
             </div>
             <div className="text-xs text-slate-400">Equitat a la ciutat</div>
           </div>
-          <div className="rounded-lg bg-slate-800 p-2">
+          <div className="targeta p-2">
             <div className="text-lg font-bold">
               {b.pressupostGastat} / {PRESSUPOST_MANDAT} k€
             </div>
@@ -60,9 +63,10 @@ export function Balanc(props: { balanc: BalancMandat; onReinicia: () => void }) 
           Conviure és decidir amb recursos limitats. Cada decisió ha ajudat algú i n'ha deixat un altre per a més
           endavant.
         </p>
-        <button onClick={props.onReinicia} className="w-full rounded-lg bg-white py-2 font-semibold text-slate-950">
+        <button onClick={props.onReinicia} className="btn-primari w-full py-2.5">
           Torna a començar
         </button>
+        </div>
       </div>
     </div>
   );

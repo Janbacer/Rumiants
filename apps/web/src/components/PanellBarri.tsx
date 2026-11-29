@@ -43,7 +43,7 @@ export function PanellBarri(props: {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-xs uppercase tracking-wider text-slate-400">
+          <div className="titol-seccio">
             Barri · {props.franja === "nit" ? "🌙 nit" : "☀️ dia"}
           </div>
           <h2 className="text-lg font-bold leading-tight">{z.nom}</h2>
@@ -55,7 +55,7 @@ export function PanellBarri(props: {
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-lg bg-slate-900 p-2">
+        <div className="targeta p-2">
           <div className="text-lg font-bold" style={{ color: colorSatisfaccio(d.satisfaccio) }}>
             {Math.round(d.satisfaccio)}
             <span className="text-xs font-normal text-slate-500">/100</span>
@@ -63,14 +63,14 @@ export function PanellBarri(props: {
           <div className="text-xs text-slate-200">{paraulaSatisfaccio(d.satisfaccio)}</div>
           <div className="text-[10px] uppercase tracking-wider text-slate-400">Satisfacció</div>
         </div>
-        <div className="rounded-lg bg-slate-900 p-2">
+        <div className="targeta p-2">
           <div className="text-lg font-bold" style={{ color: colorConflicte(d.conflicte) }}>
             {Math.round(d.conflicte)}
           </div>
           <div className="text-xs text-slate-200">{paraulaConflicte(d.conflicte)}</div>
           <div className="text-[10px] uppercase tracking-wider text-slate-400">Conflicte</div>
         </div>
-        <div className="rounded-lg bg-slate-900 p-2">
+        <div className="targeta p-2">
           <div className="text-lg font-bold" style={{ color: colorSatisfaccio(altra.satisfaccio) }}>
             {Math.round(altra.satisfaccio)}
             <span className="text-xs font-normal text-slate-500">/100</span>
@@ -83,13 +83,13 @@ export function PanellBarri(props: {
       </div>
 
       <div className="space-y-2">
-        <div className="text-xs uppercase tracking-wider text-slate-400">Com hi estan els veïns</div>
+        <div className="titol-seccio">Com hi estan els veïns</div>
         {d.perfils.map((p) => {
           const pf = PERFILS_DATA[p.perfilId];
           const n = respostesSimulades(props.estat, props.zonaId, props.franja, p.perfilId);
           if (props.privat && !dadesSuficients(n)) {
             return (
-              <div key={p.perfilId} className="rounded-lg border border-dashed border-slate-800 p-2.5 text-sm text-slate-500">
+              <div key={p.perfilId} className="rounded-lg border border-dashed border-white/10 p-2.5 text-sm text-slate-500">
                 <b className="text-slate-400">{pf.persona.nom}</b> · {pf.collectiu}
                 <div className="text-xs">
                   Dades insuficients (menys de {MIN_RESPOSTES} respostes): no es mostren per protegir qui ha opinat.
@@ -100,7 +100,7 @@ export function PanellBarri(props: {
           return (
             <div
               key={p.perfilId}
-              className={`rounded-lg border border-slate-800 bg-slate-900/80 p-2.5 ${p.presencia < 0.3 ? "opacity-50" : ""}`}
+              className={`targeta p-2.5 ${p.presencia < 0.3 ? "opacity-50" : ""}`}
             >
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="truncate">
@@ -113,7 +113,7 @@ export function PanellBarri(props: {
                   </b>
                 </span>
               </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded bg-slate-800">
+              <div className="mt-1 h-1.5 overflow-hidden rounded bg-white/10">
                 <div
                   className="h-full"
                   style={{ width: `${p.satisfaccio}%`, background: colorSatisfaccio(p.satisfaccio) }}
@@ -136,7 +136,7 @@ export function PanellBarri(props: {
 
       {temes.length > 0 && (
         <div className="space-y-1 text-sm">
-          <div className="text-xs uppercase tracking-wider text-slate-400">De què es queixen més</div>
+          <div className="titol-seccio">De què es queixen més</div>
           {temes.map((t) => (
             <div key={t.tema} className="flex justify-between">
               <span>{INDICADOR_DEFS[t.tema]?.nom}</span>
@@ -163,12 +163,12 @@ export function PanellBarri(props: {
 
       {alertes.length > 0 && (
         <div className="space-y-1">
-          <div className="text-xs uppercase tracking-wider text-slate-400">Alertes en aquest barri</div>
+          <div className="titol-seccio">Alertes en aquest barri</div>
           {alertes.map((a) => (
             <button
               key={a.id}
               onClick={() => props.onAlerta(a)}
-              className="w-full rounded-lg bg-slate-800 px-3 py-2 text-left text-sm hover:bg-slate-700"
+              className="w-full targeta px-3 py-2 text-left text-sm"
             >
               {a.franja === "nit" ? "🌙" : "☀️"} {PERFILS_DATA[a.perfilId].persona.nom} a {Math.round(a.satisfaccio)}
               {a.tipus === "conflicte" ? " · conflicte" : ""}
@@ -179,7 +179,7 @@ export function PanellBarri(props: {
 
       <button
         onClick={props.onProposa}
-        className="w-full rounded-lg bg-white py-2 text-sm font-semibold text-slate-950"
+        className="btn-primari w-full py-2.5"
       >
         Proposa alguna cosa per a {z.nom}
       </button>

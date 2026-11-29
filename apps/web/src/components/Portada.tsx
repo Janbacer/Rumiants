@@ -1,89 +1,97 @@
+import type { ReactNode } from "react";
+
 /**
- * Portada i menú de ciutadà (disseny de l'Emma).
- * Per a la demo, triar el rol substitueix l'entrada amb DNI / idCAT.
+ * Portada i menú de ciutadà, amb el disseny de l'Emma (pantalla vermella i targetes blanques).
+ * Per a la presentació no hi ha registre: triar el rol fa la funció d'entrar.
  */
 export type Pantalla = "portada" | "menu-ciutada" | "paeria" | "joc" | "proposta" | "valorar" | "participa";
 
-function Targeta(props: { icona: string; titol: string; text: string; onClick: () => void; extra?: string }) {
+function PantallaVermella(props: { children: ReactNode }) {
   return (
-    <button
-      onClick={props.onClick}
-      className="group flex w-full flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-6 text-left transition hover:-translate-y-1 hover:border-white/40 hover:bg-white/10 sm:w-72"
-    >
-      <span className="text-3xl">{props.icona}</span>
-      <span className="text-lg font-bold">{props.titol}</span>
-      <span className="text-sm text-slate-300">{props.text}</span>
-      {props.extra && <span className="text-xs font-semibold text-amber-300">{props.extra}</span>}
+    <div className="pantalla-vermella flex h-full flex-col items-center justify-center overflow-y-auto p-6 text-center">
+      {props.children}
+    </div>
+  );
+}
+
+function Opcio(props: { icona: string; titol: string; text: string; extra?: string; onClick: () => void }) {
+  return (
+    <button onClick={props.onClick} className="targeta-blanca flex w-full flex-col gap-1.5 p-6 text-left sm:w-64">
+      <span className="text-2xl" aria-hidden>
+        {props.icona}
+      </span>
+      <span className="text-base font-extrabold uppercase tracking-wide">{props.titol}</span>
+      <span className="text-[13px] font-medium leading-snug text-slate-600">{props.text}</span>
+      {props.extra && <span className="mt-1 text-xs font-bold text-amber-700">{props.extra}</span>}
     </button>
   );
 }
 
 export function Portada(props: { onTria: (p: Pantalla) => void }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-8 bg-slate-950 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.15),transparent_60%)] p-6 text-center">
-      <div className="space-y-3">
-        <div className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-300">HackEPS 2026 · Lleida</div>
-        <h1 className="text-4xl font-black tracking-tight sm:text-6xl">Convivència en joc</h1>
-        <p className="mx-auto max-w-xl text-slate-300">
-          Una ciutat compartida per persones amb necessitats diferents. Cada decisió ajuda algú i en deixa un altre per
-          a més endavant.
-        </p>
-      </div>
-      <div className="flex flex-wrap justify-center gap-4">
-        <Targeta
-          icona="🏛️"
-          titol="Entra com a Paeria"
-          text="Mira com està cada barri, revisa les propostes de la ciutadania i decideix amb un pressupost limitat."
-          onClick={() => props.onTria("paeria")}
-        />
-        <Targeta
-          icona="🙋"
-          titol="Entra com a ciutadà"
-          text="Juga a governar Lleida, presenta una proposta per al teu barri o vota les dels altres."
-          onClick={() => props.onTria("menu-ciutada")}
-        />
-      </div>
-      <p className="max-w-md text-xs text-slate-500">
-        En la versió real s'hi entraria amb identificació (DNI o idCAT Mòbil). Dins del sistema, cadascú queda anònim.
+    <PantallaVermella>
+      <span className="insignia-blanca mb-4">HackEPS 2026 · Lleida</span>
+      <h1 className="mb-3 text-4xl font-extrabold tracking-tight sm:text-6xl">Convivència en Joc</h1>
+      <p className="mb-9 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
+        Una ciutat compartida per persones amb necessitats diferents. Cada decisió ajuda algú i en deixa un altre per a
+        més endavant.
       </p>
-    </div>
+      <div className="flex flex-wrap justify-center gap-5">
+        <button
+          onClick={() => props.onTria("paeria")}
+          className="targeta-blanca px-9 py-[18px] text-lg font-extrabold uppercase tracking-wide"
+        >
+          🏛️ Entra com a Paeria
+        </button>
+        <button
+          onClick={() => props.onTria("menu-ciutada")}
+          className="targeta-blanca px-9 py-[18px] text-lg font-extrabold uppercase tracking-wide"
+        >
+          🙋 Entra com a ciutadà
+        </button>
+      </div>
+      <p className="mt-8 max-w-md text-xs text-white/70">
+        Anònim: verifiquem que ets una persona, però no guardem qui ets.
+      </p>
+    </PantallaVermella>
   );
 }
 
 export function MenuCiutada(props: { onTria: (p: Pantalla) => void; enConsulta: number }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-8 bg-slate-950 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.15),transparent_60%)] p-6 text-center">
-      <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Què vols fer?</h1>
-      <div className="flex flex-wrap justify-center gap-4">
-        <Targeta
+    <PantallaVermella>
+      <span className="insignia-blanca mb-4">Ciutadania</span>
+      <h1 className="mb-8 text-3xl font-extrabold tracking-tight sm:text-5xl">Què vols fer?</h1>
+      <div className="grid max-w-[1100px] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Opcio
           icona="🎮"
-          titol="Juga a governar Lleida"
-          text="Una còpia de la ciutat per provar decisions sense tocar la real. Pots comparar-la amb la realitat."
+          titol="Entra al joc"
+          text="Posa't al capdavant de Lleida amb una còpia de la ciutat i compara-la amb la realitat."
           onClick={() => props.onTria("joc")}
         />
-        <Targeta
+        <Opcio
           icona="💬"
           titol="Explica què et preocupa"
-          text="Un problema concret del teu barri. La IA el revisa i compta per al mapa, sense dir mai qui l'ha fet."
+          text="Un problema concret del teu barri. Es revisa i compta per al mapa sense dir mai qui l'ha fet."
           onClick={() => props.onTria("participa")}
         />
-        <Targeta
+        <Opcio
           icona="📝"
-          titol="Presenta una proposta"
-          text="Escriu la teva idea, mira a qui afecta i millora-la fins que tingui prou suport per enviar-la."
+          titol="Envia una proposta"
+          text="Escriu la teva idea, mira a qui afecta i millora-la fins que tingui prou suport."
           onClick={() => props.onTria("proposta")}
         />
-        <Targeta
+        <Opcio
           icona="🗳️"
-          titol="Vota propostes"
-          text="Dona suport o no a les propostes en consulta. No veuràs els resultats fins que es tanqui."
+          titol="Valora propostes"
+          text="Vota sense condicionants: no veuràs els resultats fins que es tanqui la consulta."
           extra={props.enConsulta ? `${props.enConsulta} en consulta ara` : undefined}
           onClick={() => props.onTria("valorar")}
         />
       </div>
-      <button onClick={() => props.onTria("portada")} className="text-sm text-slate-400 hover:text-white">
+      <button onClick={() => props.onTria("portada")} className="btn-tornar-vermell mt-8">
         ← Torna a l'inici
       </button>
-    </div>
+    </PantallaVermella>
   );
 }

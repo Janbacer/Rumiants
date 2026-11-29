@@ -17,6 +17,7 @@ import {
   type EstatCiutat,
   type Queixa,
   type Franja,
+  type IndicatorId,
   type InformeSimulacio,
   type Lloc,
   type Proposta,
@@ -56,6 +57,9 @@ async function resolLloc(r: Interpretacio): Promise<Lloc | undefined> {
 
 type Mode = "apren" | "proposa" | "propostes" | "queixes";
 
+/** La Paeria només veu els textos d'un grup de queixes si n'hi ha almenys tants. */
+const MIN_TEXTOS = 3;
+
 /**
  * Qui fa servir el simulador:
  * - "paeria": la ciutat real. Decideix, revisa propostes ciutadanes i tanca consultes.
@@ -89,7 +93,7 @@ export function Simulador(props: {
   onResol: (id: string, aprovada: boolean) => void;
   onTancaConsultes: () => void;
   queixes: Queixa[];
-  onRevisaQueixa: (id: string, valida: boolean) => void;
+  onRevisaQueixes: (ids: string[], valida: boolean) => void;
   onSimulaOnada: () => void;
   onReinicia: () => void;
   onSurt: () => void;
@@ -128,6 +132,27 @@ export function Simulador(props: {
   const pendents = props.propostes.filter((p) => p.estat === "consulta" || p.estat === "tancada");
   const resoltesCiutadanes = props.propostes.filter((p) => p.estat === "aprovada" || p.estat === "rebutjada");
   const enRevisio = props.queixes.filter((q) => q.estat === "en_revisio").length;
+  // La Paeria veu les queixes agrupades per barri, franja i tema; mai una per una amb autor.
+  const grupsQueixes = useMemo(() => {
+    const m = new Map<string, { clau: string; zonaId: ZoneId; franja: Franja; tema: IndicatorId; textos: string[] }>();
+    for (const q of props.queixes) {
+      if (q.estat !== "comptada") continue;
+      const clau = `${q.zonaId}:${q.franja}:${q.tema}`;
+      if (!m.has(clau)) m.set(clau, { clau, zonaId: q.zonaId, franja: q.franja, tema: q.tema, textos: [] });
+      m.get(clau)!.textos.push(q.text);
+    }
+    return [...m.values()].sort((a, b) => b.textos.length - a.textos.length);
+  }, [props.queixes]);
+  const onades = useMemo(() => {
+    const m = new Map<string, { clau: string; zonaId: ZoneId; franja: Franja; tema: IndicatorId; text: string; ids: string[] }>();
+    for (const q of props.queixes) {
+      if (q.estat !== "en_revisio") continue;
+      const clau = `${q.zonaId}:${q.franja}:${q.tema}`;
+      if (!m.has(clau)) m.set(clau, { clau, zonaId: q.zonaId, franja: q.franja, tema: q.tema, text: q.text, ids: [] });
+      m.get(clau)!.ids.push(q.id);
+    }
+    return [...m.values()];
+  }, [props.queixes]);
   const pressupostRestant = PRESSUPOST_MANDAT - estat.pressupostGastat;
   const presentabilitat = useMemo(
     () => (informe && origen === "ciutada" ? avaluaPresentacio(estat, informe) : null),
@@ -316,7 +341,7 @@ export function Simulador(props: {
       />
 
       {/* Llegenda */}
-      <div className="pointer-events-none absolute bottom-4 left-[372px] rounded-xl bg-slate-950/80 px-3 py-2 text-xs backdrop-blur">
+      <div className="panell pointer-events-none absolute bottom-6 left-[376px] rounded-xl px-3 py-2 text-xs">
         <div className="mb-1 text-slate-300">
           <b className="text-white">{franja === "nit" ? "🌙 De nit" : "☀️ De dia"}</b> ·{" "}
           {vista === "satisfaccio" ? "Satisfacció mitjana del barri" : "Conflicte entre col·lectius"}
@@ -336,29 +361,11 @@ export function Simulador(props: {
         </div>
       </div>
 
-      {/* Barra superior */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-4">
-        <div className="pointer-events-auto rounded-xl bg-slate-950/80 px-4 py-2 backdrop-blur">
-          <div className="flex items-center gap-3">
-            <div className="text-lg font-black tracking-tight">Convivència en joc</div>
-            <button onClick={props.onSurt} className="text-xs text-slate-400 hover:text-white">
-              Surt
-            </button>
-          </div>
-          <div className="text-xs text-slate-400">
-            {ROL_ETIQUETA[rol]}
-            {rol !== "ciutada" && (
-              <>
-                {" "}
-                · decisió {Math.min(estat.torn + 1, TORNS_MANDAT)} de {TORNS_MANDAT} · queden{" "}
-                {Math.round(pressupostRestant)} k€
-              </>
-            )}
-          </div>
-        </div>
-        <div className="pointer-events-auto flex gap-2">
+      {/* Controls del mapa */}
+      <header className="pointer-events-none absolute left-[376px] right-4 top-4 flex flex-wrap items-start gap-2">
+        <div className="pointer-events-auto flex flex-wrap gap-2">
         {rol === "joc" && props.estatReal && (
-          <div className="flex gap-1 rounded-xl bg-slate-950/80 p-1 backdrop-blur">
+          <div className="interruptor">
             {(
               [
                 [false, "🎮 La meva ciutat"],
@@ -374,14 +381,14 @@ export function Simulador(props: {
                     setAlertaSel(null);
                   }
                 }}
-                className={`rounded-lg px-3 py-1 text-sm ${realitat === v ? "bg-amber-300 text-slate-950" : "text-slate-300"}`}
+                className={realitat === v ? (v ? "actiu-ambre" : "actiu-joc") : ""}
               >
                 {etiqueta}
               </button>
             ))}
           </div>
         )}
-        <div className="flex gap-1 rounded-xl bg-slate-950/80 p-1 backdrop-blur">
+        <div className="interruptor">
           {(
             [
               ["satisfaccio", "Com estan"],
@@ -391,18 +398,18 @@ export function Simulador(props: {
             <button
               key={v}
               onClick={() => setVista(v)}
-              className={`rounded-lg px-3 py-1 text-sm ${vista === v ? "bg-slate-100 text-slate-950" : "text-slate-300"}`}
+              className={vista === v ? "actiu" : ""}
             >
               {etiqueta}
             </button>
           ))}
         </div>
-        <div className="flex gap-1 rounded-xl bg-slate-950/80 p-1 backdrop-blur">
+        <div className="interruptor">
           {(["dia", "nit"] as const).map((f) => (
             <button
               key={f}
               onClick={() => setFranja(f)}
-              className={`rounded-lg px-3 py-1 text-sm ${franja === f ? "bg-slate-100 text-slate-950" : "text-slate-300"}`}
+              className={franja === f ? "actiu-ambre" : ""}
             >
               {f === "dia" ? "☀️ Dia" : "🌙 Nit"}
             </button>
@@ -412,8 +419,27 @@ export function Simulador(props: {
       </header>
 
       {/* Panell esquerre: entrada */}
-      <aside className="absolute bottom-4 left-4 top-24 flex w-[340px] flex-col overflow-hidden rounded-2xl bg-slate-950/85 backdrop-blur">
-        <div className="flex border-b border-slate-800">
+      <aside className="panell absolute bottom-0 left-0 top-0 flex w-[360px] flex-col overflow-hidden border-y-0 border-l-0">
+        <div className={`cap-panell ${realitat ? "realitat" : rol === "joc" ? "joc" : ""}`}>
+          <div className="min-w-0">
+            <h2 className="truncate">{realitat ? "📊 Realitat · només lectura" : ROL_ETIQUETA[rol]}</h2>
+            <div className="text-[11px] font-medium text-white/75">Convivència en Joc · Lleida</div>
+          </div>
+          <button onClick={props.onSurt} className="xip hover:bg-black/50">
+            Surt
+          </button>
+        </div>
+        {rol !== "ciutada" && (
+          <div className="flex items-center justify-between border-b border-white/10 bg-white/5 px-[18px] py-2 text-xs">
+            <span>
+              Decisió <b className="text-[var(--groc-clar)]">{Math.min(estat.torn + 1, TORNS_MANDAT)}</b> de {TORNS_MANDAT}
+            </span>
+            <span>
+              Queden <b className="text-[var(--groc-clar)]">{Math.round(pressupostRestant)} k€</b>
+            </span>
+          </div>
+        )}
+        <div className="flex border-b border-white/10 px-2">
           {(rol === "paeria"
             ? ([
                 ["apren", "Alertes"],
@@ -427,13 +453,13 @@ export function Simulador(props: {
             <button
               key={m}
               onClick={() => setMode(m)}
-              className={`flex-1 py-3 text-sm font-semibold ${mode === m ? "border-b-2 border-white" : "text-slate-400"}`}
+              className={`pestanya ${mode === m ? "activa" : ""}`}
             >
               {etiqueta}
             </button>
           ))}
         </div>
-        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <div className="flex-1 space-y-3 overflow-y-auto px-[18px] py-4">
           {mode === "apren" ? (
             <>
               <p className="text-sm text-slate-300">
@@ -448,33 +474,25 @@ export function Simulador(props: {
                     {Math.round(pressupostRestant)} / {PRESSUPOST_MANDAT} k€
                   </span>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded bg-slate-800">
+                <div className="h-1.5 overflow-hidden rounded bg-white/10">
                   <div
-                    className="h-full bg-sky-400"
+                    className="h-full bg-[var(--ambre)]"
                     style={{ width: `${Math.max(0, (pressupostRestant / PRESSUPOST_MANDAT) * 100)}%` }}
                   />
                 </div>
               </div>
-              <div className="text-xs uppercase tracking-wider text-slate-400">Alertes a la ciutat</div>
+              <div className="titol-seccio">Alertes a la ciutat</div>
               {alertes.length === 0 && <p className="text-sm text-slate-400">Cap barri en alerta ara mateix.</p>}
               {alertes.map((a) => (
                 <button
                   key={a.id}
                   onClick={() => void obreAlerta(a)}
-                  className={`w-full rounded-xl border p-3 text-left transition ${
-                    alertaSel?.id === a.id ? "border-white bg-slate-800" : "border-slate-800 hover:bg-slate-900"
-                  }`}
+                  className={`targeta w-full p-3 text-left ${alertaSel?.id === a.id ? "activa" : ""}`}
                 >
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>
-                      {a.lloc ? `${a.lloc.nom} · ` : ""}
-                      {ZONES_DATA[a.zonaId].nom} · {a.franja === "nit" ? "🌙" : "☀️"}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold text-white ${
-                        a.tipus === "conflicte" ? "bg-pink-600" : "bg-red-600"
-                      }`}
-                    >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="badge badge-barri">{ZONES_DATA[a.zonaId].nom}</span>
+                    <span className="badge badge-hora">{a.franja === "nit" ? "🌙 nit" : "☀️ dia"}</span>
+                    <span className={`badge ml-auto ${a.tipus === "conflicte" ? "badge-conflicte" : "badge-malestar"}`}>
                       {a.tipus === "conflicte" ? "Conflicte" : "Malestar"}
                     </span>
                   </div>
@@ -489,60 +507,75 @@ export function Simulador(props: {
           ) : mode === "queixes" ? (
             <>
               <p className="text-sm text-slate-300">
-                Queixes de la ciutadania, ja moderades per la IA. Ni la Paeria veu qui les ha fet. Cada persona compta
-                una vegada per tema; les onades queden en revisió fins que les valides.
+                Queixes de la ciutadania, ja moderades i sense res que identifiqui qui les ha fet. S'agrupen per barri i
+                tema; els textos només es mostren quan un grup en té almenys {MIN_TEXTOS}, perquè no es pugui deduir
+                qui ha escrit què.
               </p>
               <button
                 onClick={props.onSimulaOnada}
-                className="w-full rounded-lg border border-dashed border-slate-600 py-2 text-xs text-slate-400 hover:border-slate-400 hover:text-white"
+                className="w-full rounded-lg border border-dashed border-white/20 py-2 text-xs text-slate-400 hover:border-white/40 hover:text-white"
               >
                 Demo: simula una onada de queixes des de comptes nous
               </button>
-              {props.queixes.length === 0 && (
+              {onades.length > 0 && (
+                <>
+                  <div className="titol-seccio pt-1">⚠ Onades en revisió</div>
+                  {onades.map((g) => (
+                    <div key={g.clau} className="targeta space-y-1.5 !border-amber-500/60 !bg-amber-500/10 p-3 text-sm">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="badge badge-barri">{ZONES_DATA[g.zonaId].nom}</span>
+                        <span className="badge badge-hora">{g.franja === "nit" ? "🌙 nit" : "☀️ dia"}</span>
+                        <span className="badge badge-autor">{INDICADOR_DEFS[g.tema]?.nom}</span>
+                        <span className="ml-auto text-xs font-bold text-amber-300">{g.ids.length} en revisió</span>
+                      </div>
+                      <p className="text-slate-200">“{g.text}”</p>
+                      <p className="text-xs text-amber-200">
+                        Moltes queixes iguals en pocs minuts des de comptes nous. No compten fins que les validis.
+                      </p>
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          onClick={() => props.onRevisaQueixes(g.ids, true)}
+                          className="flex-1 rounded-md bg-emerald-600 py-1.5 text-xs font-extrabold uppercase hover:bg-emerald-500"
+                        >
+                          Valida-les
+                        </button>
+                        <button
+                          onClick={() => props.onRevisaQueixes(g.ids, false)}
+                          className="btn-secundari flex-1 py-1.5 uppercase"
+                        >
+                          Descarta-les
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+              <div className="titol-seccio pt-1">Per barri i tema</div>
+              {grupsQueixes.length === 0 && (
                 <p className="text-sm text-slate-400">
                   Encara no ha arribat cap queixa. (El mapa ja inclou una base de queixes simulades per barri.)
                 </p>
               )}
-              {props.queixes.map((q) => (
-                <div
-                  key={q.id}
-                  className={`space-y-1 rounded-xl border p-3 text-sm ${
-                    q.estat === "en_revisio" ? "border-amber-600 bg-amber-950/30" : "border-slate-800"
-                  }`}
-                >
-                  <div className="flex justify-between gap-2 text-xs text-slate-400">
-                    <span>
-                      {ZONES_DATA[q.zonaId].nom} · {q.franja === "nit" ? "🌙" : "☀️"} ·{" "}
-                      {INDICADOR_DEFS[q.tema]?.nom.toLowerCase()}
-                    </span>
-                    <span
-                      className={
-                        q.estat === "comptada"
-                          ? "text-emerald-400"
-                          : q.estat === "en_revisio"
-                            ? "text-amber-300"
-                            : "text-slate-500"
-                      }
-                    >
-                      {{ comptada: "Compta", repetida: "Repetida", en_revisio: "En revisió", descartada: "Descartada" }[q.estat]}
+              {grupsQueixes.map((g) => (
+                <div key={g.clau} className="targeta space-y-1.5 p-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="badge badge-barri">{ZONES_DATA[g.zonaId].nom}</span>
+                    <span className="badge badge-hora">{g.franja === "nit" ? "🌙 nit" : "☀️ dia"}</span>
+                    <span className="badge badge-autor">{INDICADOR_DEFS[g.tema]?.nom}</span>
+                    <span className="ml-auto text-xs font-bold text-[var(--groc-clar)]">
+                      {g.textos.length} {g.textos.length === 1 ? "queixa" : "queixes"}
                     </span>
                   </div>
-                  <p className="text-slate-200">“{q.text}”</p>
-                  {q.estat === "en_revisio" && (
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        onClick={() => props.onRevisaQueixa(q.id, true)}
-                        className="flex-1 rounded bg-emerald-700 py-1 text-xs font-semibold hover:bg-emerald-600"
-                      >
-                        Valida
-                      </button>
-                      <button
-                        onClick={() => props.onRevisaQueixa(q.id, false)}
-                        className="flex-1 rounded bg-slate-700 py-1 text-xs font-semibold hover:bg-slate-600"
-                      >
-                        Descarta
-                      </button>
-                    </div>
+                  {g.textos.length >= MIN_TEXTOS ? (
+                    g.textos.slice(0, 3).map((t, i) => (
+                      <p key={i} className="text-slate-300">
+                        “{t}”
+                      </p>
+                    ))
+                  ) : (
+                    <p className="text-xs text-slate-500">
+                      Menys de {MIN_TEXTOS} queixes: els textos no es mostren per protegir qui les ha fet.
+                    </p>
                   )}
                 </div>
               ))}
@@ -556,7 +589,7 @@ export function Simulador(props: {
               {pendents.some((p) => p.estat === "consulta") && (
                 <button
                   onClick={props.onTancaConsultes}
-                  className="w-full rounded-lg border border-slate-700 py-2 text-sm hover:border-slate-400"
+                  className="btn-secundari w-full py-2"
                 >
                   ⏩ Avança 2 setmanes (tanca les consultes)
                 </button>
@@ -573,9 +606,7 @@ export function Simulador(props: {
                       provaProposta(p.informe.proposta, "situacio");
                       setRevisant(p.id);
                     }}
-                    className={`w-full rounded-xl border p-3 text-left text-sm transition ${
-                      revisant === p.id ? "border-white bg-slate-800" : "border-sky-900 bg-sky-950/40 hover:bg-sky-950"
-                    }`}
+                    className={`targeta w-full p-3 text-left text-sm ${revisant === p.id ? "activa" : ""}`}
                   >
                     <div className="font-semibold">{p.informe.proposta.titol}</div>
                     <div className="text-xs text-slate-400">
@@ -595,8 +626,8 @@ export function Simulador(props: {
                 );
               })}
               {resoltesCiutadanes.length > 0 && (
-                <div className="space-y-1 border-t border-slate-800 pt-3">
-                  <div className="text-xs uppercase tracking-wider text-slate-400">Historial</div>
+                <div className="space-y-1 border-t border-white/10 pt-3">
+                  <div className="titol-seccio">Historial</div>
                   {resoltesCiutadanes.map((p) => (
                     <div key={p.id} className="flex justify-between gap-2 text-sm">
                       <span className="truncate">{p.informe.proposta.titol}</span>
@@ -625,17 +656,17 @@ export function Simulador(props: {
                 onChange={(e) => setText(e.target.value)}
                 rows={5}
                 placeholder="Ex.: Vull fer un mercat de food trucks els dissabtes a la nit a la Plaça de Sant Joan"
-                className="w-full resize-none rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm outline-none focus:border-slate-400"
+                className="camp resize-none"
               />
               <button
                 onClick={interpreta}
                 disabled={carregant !== null || text.trim().length < 3}
-                className="w-full rounded-lg bg-white py-2 font-semibold text-slate-950 disabled:opacity-40"
+                className="btn-primari w-full py-2.5"
               >
                 {carregant === "interpreta" ? "Interpretant…" : "Posa-la a prova"}
               </button>
               {interpretacio && (
-                <div className="rounded-lg bg-slate-900 p-3 text-sm">
+                <div className="targeta p-3 text-sm">
                   {!interpretacio.moderacio.acceptable ? (
                     <div className="space-y-1">
                       <p className="text-rose-300">🛑 No la podem publicar així. {interpretacio.moderacio.motiu}</p>
@@ -667,7 +698,7 @@ export function Simulador(props: {
 
       {/* Panell dret: resultat */}
       {!informe && alertaSel && (
-        <aside className="absolute bottom-4 right-4 top-24 w-[400px] overflow-y-auto rounded-2xl bg-slate-950/85 p-4 backdrop-blur">
+        <aside className="panell absolute bottom-0 right-0 top-0 w-[420px] overflow-y-auto border-y-0 border-r-0 p-5">
           <PanellSituacio
             key={alertaSel.id}
             alerta={alertaSel}
@@ -681,7 +712,7 @@ export function Simulador(props: {
       )}
 
       {!informe && !alertaSel && zonaSel && (
-        <aside className="absolute bottom-4 right-4 top-24 w-[400px] overflow-y-auto rounded-2xl bg-slate-950/85 p-4 backdrop-blur">
+        <aside className="panell absolute bottom-0 right-0 top-0 w-[420px] overflow-y-auto border-y-0 border-r-0 p-5">
           <PanellBarri
             estat={estatMapa}
             privat={rol !== "paeria"}
@@ -697,8 +728,8 @@ export function Simulador(props: {
       )}
 
       {informe && (
-        <aside className="absolute bottom-4 right-4 top-24 flex w-[400px] flex-col overflow-hidden rounded-2xl bg-slate-950/85 backdrop-blur">
-          <div className="flex-1 overflow-y-auto p-4">
+        <aside className="panell absolute bottom-0 right-0 top-0 flex w-[420px] flex-col overflow-hidden border-y-0 border-r-0">
+          <div className="flex-1 overflow-y-auto p-5">
             <Informe informe={informe} veus={veus} carregantVeus={carregant === "veus"} />
 
             {mediacio && (
@@ -709,7 +740,7 @@ export function Simulador(props: {
                   <button
                     key={alt.titol}
                     onClick={() => provaProposta(p, origen)}
-                    className="w-full rounded-lg border border-slate-700 p-3 text-left hover:border-slate-400"
+                    className="targeta w-full p-3 text-left"
                   >
                     <div className="flex justify-between gap-2">
                       <span className="font-semibold">{alt.titol}</span>
@@ -727,7 +758,7 @@ export function Simulador(props: {
             )}
           </div>
           {presentabilitat && (
-            <div className="space-y-1 border-t border-slate-800 px-4 py-3 text-sm">
+            <div className="space-y-1 border-t border-white/10 px-5 py-3 text-sm">
               <div className={presentabilitat.consensOk ? "text-emerald-400" : "text-rose-300"}>
                 {presentabilitat.consensOk ? "✓" : "✗"} Suport del veïnat: {informe.consens}% (mínim{" "}
                 {CONSENS_MINIM_PRESENTAR}%)
@@ -743,11 +774,11 @@ export function Simulador(props: {
               )}
             </div>
           )}
-          <div className="flex gap-2 border-t border-slate-800 p-3">
+          <div className="flex gap-2 border-t border-white/10 bg-black/20 p-3">
             <button
               onClick={media}
               disabled={carregant !== null}
-              className="flex-1 rounded-lg bg-slate-800 py-2 text-sm font-semibold hover:bg-slate-700 disabled:opacity-40"
+              className="btn-secundari flex-1 py-2.5"
             >
               {carregant === "media" ? "Mediant…" : "🤝 Busca un acord"}
             </button>
@@ -757,14 +788,14 @@ export function Simulador(props: {
                 onClick={decideix}
                 disabled={informe.cost > pressupostRestant}
                 title={informe.cost > pressupostRestant ? "No hi ha prou pressupost" : ""}
-                className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-slate-950 disabled:opacity-40"
+                className={`btn-primari flex-1 py-2.5 ${rol === "joc" ? "joc" : ""}`}
               >
                 {revisant !== null ? "Aprova-la" : rol === "joc" ? "Decideix" : "Decideix com a Paeria"}
               </button>
               {revisant !== null && (
                 <button
                   onClick={rebutja}
-                  className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold hover:bg-slate-700"
+                  className="btn-secundari px-3 py-2.5"
                 >
                   Rebutja-la
                 </button>
@@ -775,7 +806,7 @@ export function Simulador(props: {
                 onClick={presenta}
                 disabled={!presentabilitat?.presentable}
                 title={presentabilitat?.presentable ? "" : "Encara no té prou suport o és massa cara"}
-                className="flex-1 rounded-lg bg-white py-2 text-sm font-semibold text-slate-950 disabled:opacity-40"
+                className="btn-primari flex-1 py-2.5"
               >
                 Envia-la a consulta
               </button>
@@ -787,7 +818,7 @@ export function Simulador(props: {
       {alertaSel && informe && (
         <button
           onClick={tanca}
-          className="absolute right-[428px] top-24 rounded-lg bg-slate-950/85 px-3 py-1.5 text-xs text-slate-300 backdrop-blur hover:text-white"
+          className="btn-secundari absolute bottom-6 right-[436px] bg-[var(--panell)] px-3 py-2"
         >
           ← Torna a les opcions
         </button>
@@ -798,13 +829,13 @@ export function Simulador(props: {
       {avis && !error && (
         <button
           onClick={() => setAvis(null)}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-emerald-900/90 px-4 py-2 text-sm"
+          className="absolute left-1/2 top-16 z-10 max-w-lg -translate-x-1/2 rounded-lg border border-emerald-400/40 bg-emerald-900/95 px-4 py-2 text-sm shadow-xl"
         >
           {avis}
         </button>
       )}
       {error && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-rose-900/90 px-4 py-2 text-sm">
+        <div className="absolute left-1/2 top-16 z-10 max-w-lg -translate-x-1/2 rounded-lg border border-rose-400/40 bg-rose-900/95 px-4 py-2 text-sm shadow-xl">
           {error}
         </div>
       )}
