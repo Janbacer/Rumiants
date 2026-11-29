@@ -1,5 +1,7 @@
 # Convivència en joc · HackEPS 2026
 
+🏆 **Devpost:** https://devpost.com/software/convivencia-en-joc
+
 Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mecàniques de joc per entendre que **conviure és prendre decisions** en una ciutat compartida per persones amb necessitats diferents.
 
 **Concepte:** el jugador fa dos papers, com a la realitat.
