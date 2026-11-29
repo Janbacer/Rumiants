@@ -15,9 +15,13 @@ export const VEUS: Record<ProfileId, { voiceId: string; nom: string }> = {
   gent_gran: { voiceId: process.env.VEU_GENT_GRAN || "WDbZGJe5xYJHI4UYxghP", nom: "Neus Blanc" },
   joves: { voiceId: process.env.VEU_JOVES || "q4qwq5jNxjDi8UoNUCsM", nom: "Àlex (jove)" },
   comerciants: { voiceId: process.env.VEU_COMERCIANTS || "W7tMyslkhD9s24SbbJiM", nom: "Joan Ferrer" },
-  dones_nit: { voiceId: process.env.VEU_DONES_NIT || "wwjcRqvD8HTFsOs1fkFm", nom: "Ona" },
+  dones: { voiceId: process.env.VEU_DONES || process.env.VEU_DONES_NIT || "wwjcRqvD8HTFsOs1fkFm", nom: "Ona" },
   families: { voiceId: process.env.VEU_FAMILIES || "RX8mZNc4GFknROLlNmXp", nom: "Montserrat" },
   mobilitat_reduida: { voiceId: process.env.VEU_MOBILITAT || "jJXybUn5IrBneAMGBRxv", nom: "Roger" },
+  // Sense veu catalana triada encara: veus "premade" fins que l'equip en triï una a la Voice Library.
+  veinat: { voiceId: process.env.VEU_VEINAT || "nPczCjzI2devNBz1zQrb", nom: "Brian" },
+  nouvinguts: { voiceId: process.env.VEU_NOUVINGUTS || "onwK4e9ZLuTAKqWW03F9", nom: "Daniel" },
+  sense_llar: { voiceId: process.env.VEU_SENSE_LLAR || "N2lVS1w4EtoT3dxV8SKq", nom: "Callum" },
 };
 
 /**
@@ -29,9 +33,12 @@ const VEUS_GRATUITES: Record<ProfileId, { voiceId: string; nom: string }> = {
   gent_gran: { voiceId: "XrExE9yKIg1WjnnlVkGX", nom: "Matilda" },
   joves: { voiceId: "bIHbv24MWmeRgasZH58o", nom: "Will" },
   comerciants: { voiceId: "iP95p4xoKVk53GoZ742B", nom: "Chris" },
-  dones_nit: { voiceId: "cgSgspJ2msm6clMCkdW9", nom: "Jessica" },
+  dones: { voiceId: "cgSgspJ2msm6clMCkdW9", nom: "Jessica" },
   families: { voiceId: "hpp4J3VqNfWAUOO0d1Us", nom: "Bella" },
   mobilitat_reduida: { voiceId: "cjVigY5qzO86Huf0OWal", nom: "Eric" },
+  veinat: { voiceId: "nPczCjzI2devNBz1zQrb", nom: "Brian" },
+  nouvinguts: { voiceId: "onwK4e9ZLuTAKqWW03F9", nom: "Daniel" },
+  sense_llar: { voiceId: "N2lVS1w4EtoT3dxV8SKq", nom: "Callum" },
 };
 
 /** eleven_v3 és el model més expressiu i el que cobreix més idiomes (català inclòs). */

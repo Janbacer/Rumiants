@@ -20,9 +20,12 @@ export const PERFILS = [
   "gent_gran",
   "joves",
   "comerciants",
-  "dones_nit",
+  "dones",
   "families",
   "mobilitat_reduida",
+  "veinat",
+  "nouvinguts",
+  "sense_llar",
 ] as const;
 export type ProfileId = (typeof PERFILS)[number];
 
@@ -65,6 +68,8 @@ export interface Perfil {
     matisos: string[];
   };
   collectiu: string;
+  /** Què defensa el col·lectiu a l'espai públic. La IA hi recolza les reaccions i la mediació. */
+  defensa: string[];
   /**
    * Com respon la satisfacció a cada indicador, en [-1, 1].
    * Positiu: li agrada que l'indicador pugi. Negatiu: li molesta.

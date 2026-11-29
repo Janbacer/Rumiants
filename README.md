@@ -82,9 +82,9 @@ Així cada número de la pantalla es pot explicar i la demo és reproduïble.
 ### El model
 
 - **6 indicadors** (0–100): soroll, neteja, seguretat percebuda, vida i activitat, accessibilitat, activitat econòmica.
-- **6 perfils** amb persona i matisos (Rosa, Pau, Jordi, Laia, Marta, Àlex). Cada perfil té una sensibilitat a cada indicador entre −1 i 1.
+- **9 col·lectius** (`packages/engine/src/data/perfils.ts`), cadascun amb una persona, els interessos que **defensa** i matisos que eviten estereotips: veïnat resident (Josep), gent gran (Rosa), joves (Pau), comerç de proximitat i hostaleria (Jordi), dones (Laia), famílies i infants (Marta), persones amb discapacitat (Àlex), veïnat d'origen divers (Youssef) i persones sense llar i temporeres (Mamadou). Cap col·lectiu és "el problema": tots tenen interessos legítims i guanyen o perden segons la decisió. Cada perfil té una sensibilitat a cada indicador entre −1 i 1.
 - **10 barris** de Lleida (polígons de l'Emma), cadascun amb indicadors de dia i de nit i la presència de cada perfil. Les propostes poden tenir a més un **lloc concret** dins del barri (xinxeta al mapa); el càlcul es fa per barris.
-- **15 accions** al catàleg (`packages/engine/src/data/accions.ts`). Ampliar el catàleg enriqueix el joc sense tocar el motor.
+- **18 accions** al catàleg (entre d'altres, retirar bancs antiacampada, punt d'acollida per a temporers i informació per a tothom) (`packages/engine/src/data/accions.ts`). Ampliar el catàleg enriqueix el joc sense tocar el motor.
 - **Satisfacció** = `50 + 50·tanh(2·x/50)`, amb `x` = mitjana ponderada per sensibilitat de (indicador − 50) + efectes directes.
 - **Aversió a la pèrdua** (Kahneman i Tversky): en la reacció a una proposta, les pèrdues pesen ×2. La satisfacció a escala ciutat és l'objectiva.
 - **Acceptació**: un perfil accepta si la pèrdua percebuda no supera 3 punts. **Consens** = % ponderat per presència a la zona.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ACCIONS,
   PERFILS,
+  PERFILS_DATA,
   SITUACIONS,
   ZONES,
   avancaTorn,
@@ -109,9 +110,34 @@ describe("motor de convivència", () => {
       franja: "nit",
       accions: [{ accioId: "il_luminacio", intensitat: 1 }],
     }).informe;
-    const laia = impactes.find((i) => i.perfilId === "dones_nit")!;
+    const laia = impactes.find((i) => i.perfilId === "dones")!;
     expect(laia.delta).toBeGreaterThan(0);
     expect(laia.accepta).toBe(true);
+  });
+
+  it("retirar bancs tranquil·litza alguns veïns però expulsa qui no té on anar i qui necessita seure", () => {
+    const { impactes } = simula(estatInicial(), {
+      titol: "Bancs antiacampada",
+      zonaId: "rambla_ferran_estacio",
+      franja: "sempre",
+      accions: [{ accioId: "retirar_bancs", intensitat: 1 }],
+    }).informe;
+    const delta = (id: string) => impactes.find((i) => i.perfilId === id)!.delta;
+    expect(delta("sense_llar")).toBeLessThan(-5);
+    expect(delta("gent_gran")).toBeLessThan(0);
+    expect(delta("sense_llar")).toBeLessThan(delta("veinat"));
+  });
+
+  it("tots els col·lectius tenen persona, interessos que defensen i presència a cada barri", () => {
+    for (const p of PERFILS) {
+      const d = PERFILS_DATA[p];
+      expect(d.defensa.length).toBeGreaterThan(0);
+      expect(d.persona.matisos.length).toBeGreaterThan(0);
+      for (const z of ZONES) {
+        expect(estatInicial().zones[z].presencia.dia[p]).toBeGreaterThanOrEqual(0);
+        expect(estatInicial().zones[z].presencia.nit[p]).toBeGreaterThanOrEqual(0);
+      }
+    }
   });
 
   it("totes les accions del catàleg tenen algun efecte i cost positiu", () => {
@@ -271,7 +297,7 @@ describe("partida", () => {
     expect(b.perfils.find((p) => p.perfilId === b.mesOblidat)!.delta).toBeLessThan(0);
     expect(["comerciants", "joves"]).toContain(b.mesOblidat);
     expect(b.perfils.find((p) => p.perfilId === "gent_gran")!.delta).toBeGreaterThan(0);
-    expect(b.perfils).toHaveLength(6);
+    expect(b.perfils).toHaveLength(PERFILS.length);
   });
 });
 
@@ -355,11 +381,11 @@ describe("vista general", () => {
     expect(d.satisfaccio).toBeLessThan(100);
   });
 
-  it("a Universitat el conflicte principal és entre els joves i la gent gran pel soroll", async () => {
+  it("a Universitat el conflicte principal és entre els joves i qui hi viu, pel soroll", async () => {
     const { diagnosiGeneral } = await import("../src");
     const c = diagnosiGeneral(estatInicial(), "universitat").conflictePrincipal!;
     expect(c.alt).toBe("joves");
-    expect(c.baix).toBe("gent_gran");
+    expect(["veinat", "gent_gran"]).toContain(c.baix);
     expect(c.tema).toBe("soroll");
   });
 

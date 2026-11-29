@@ -65,8 +65,9 @@ export const ACCIONS: AccioDef[] = [
       nit: { soroll: -8, seguretat: 8, neteja: 5, activitat: -4 },
     },
     // Mediar vol dir demanar que baixi la música i que la gent marxi abans:
-    // alguns joves ho viuen com a control.
-    modificadorsPerfil: { nit: { joves: -3 } },
+    // alguns joves ho viuen com a control. Els mediadors interculturals, en canvi,
+    // acosten l'Ajuntament a qui encara no hi té interlocutor.
+    modificadorsPerfil: { dia: { nouvinguts: 3, sense_llar: 3 }, nit: { joves: -3, sense_llar: 2 } },
   },
   {
     id: "patrulla_policial",
@@ -77,7 +78,11 @@ export const ACCIONS: AccioDef[] = [
       dia: { seguretat: 6, activitat: -2 },
       nit: { seguretat: 12, soroll: -6, activitat: -4 },
     },
-    modificadorsPerfil: { nit: { joves: -8, dones_nit: -2 } },
+    // Més seguretat per a uns; per a qui ja rep identificacions als carrers, més control.
+    modificadorsPerfil: {
+      dia: { nouvinguts: -3, sense_llar: -6 },
+      nit: { joves: -8, dones: -2, nouvinguts: -5, sense_llar: -10, veinat: 2 },
+    },
   },
   {
     id: "neteja_intensiva",
@@ -95,6 +100,8 @@ export const ACCIONS: AccioDef[] = [
       dia: { activitat: 8, accessibilitat: 6 },
       nit: { activitat: 4, soroll: 3 },
     },
+    // Un banc a l'ombra és on descansa la gent gran i on s'asseu qui no té on anar.
+    modificadorsPerfil: { dia: { gent_gran: 4, sense_llar: 6, nouvinguts: 3 }, nit: { sense_llar: 4 } },
   },
   {
     id: "espai_joves",
@@ -135,7 +142,10 @@ export const ACCIONS: AccioDef[] = [
     descripcio: "Càmeres als accessos de la plaça.",
     cost: 40,
     efectes: { dia: { seguretat: 4 }, nit: { seguretat: 8 } },
-    modificadorsPerfil: { nit: { joves: -12, gent_gran: 3 }, dia: { joves: -6 } },
+    modificadorsPerfil: {
+      nit: { joves: -12, gent_gran: 3, veinat: 2, nouvinguts: -3, sense_llar: -5 },
+      dia: { joves: -6, sense_llar: -3 },
+    },
   },
   {
     id: "lavabos_publics",
@@ -146,6 +156,42 @@ export const ACCIONS: AccioDef[] = [
       dia: { neteja: 10, accessibilitat: 5 },
       nit: { neteja: 12, accessibilitat: 5 },
     },
+    modificadorsPerfil: { dia: { sense_llar: 10, gent_gran: 3 }, nit: { sense_llar: 12 } },
+  },
+  {
+    id: "retirar_bancs",
+    nom: "Retirar bancs i posar mobiliari antiacampada",
+    descripcio: "Treure bancs, posar reposabraços i jardineres perquè ningú s'hi pugui estirar o quedar-s'hi.",
+    cost: 8,
+    efectes: {
+      dia: { activitat: -8, accessibilitat: -8, neteja: 3 },
+      nit: { activitat: -6, soroll: -5, seguretat: 2 },
+    },
+    // Arquitectura hostil: allunya qui molesta... i també qui necessita seure.
+    modificadorsPerfil: {
+      dia: { sense_llar: -15, gent_gran: -6, nouvinguts: -4, mobilitat_reduida: -4 },
+      nit: { sense_llar: -18, joves: -4, veinat: 3 },
+    },
+  },
+  {
+    id: "punt_acollida",
+    nom: "Punt d'acollida per a persones sense llar i temporeres",
+    descripcio: "Allotjament temporal amb dutxes, consigna i acompanyament social, sobretot durant la campanya de la fruita.",
+    cost: 90,
+    efectes: {
+      dia: { neteja: 6, seguretat: 2 },
+      nit: { neteja: 8, seguretat: 4 },
+    },
+    // Una part del veïnat tem l'"efecte crida" al seu carrer encara que la ciutat hi guanyi.
+    modificadorsPerfil: { dia: { sense_llar: 16, veinat: -2 }, nit: { sense_llar: 20, veinat: -2, dones: 2 } },
+  },
+  {
+    id: "informacio_multilingue",
+    nom: "Informació i senyalització per a tothom",
+    descripcio: "Senyals en lectura fàcil, braille i diverses llengües, i un punt d'informació al barri.",
+    cost: 15,
+    efectes: { dia: { accessibilitat: 6 }, nit: { accessibilitat: 4 } },
+    modificadorsPerfil: { dia: { nouvinguts: 8, mobilitat_reduida: 5, gent_gran: 2 }, nit: { nouvinguts: 3 } },
   },
 ];
 

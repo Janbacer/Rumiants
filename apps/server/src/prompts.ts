@@ -31,7 +31,7 @@ const LLOCS_TXT = Object.entries(LLOCS)
 
 const PERFILS_TXT = PERFILS.map((id) => {
   const p = PERFILS_DATA[id];
-  return `- ${id} — ${p.persona.nom}, ${p.persona.edat} anys (${p.collectiu}). ${p.persona.descripcio} Matisos: ${p.persona.matisos.join(" ")}`;
+  return `- ${id} — ${p.persona.nom}, ${p.persona.edat} anys (${p.collectiu}). ${p.persona.descripcio} Defensa: ${p.defensa.join(" ")} Matisos: ${p.persona.matisos.join(" ")}`;
 }).join("\n");
 
 const BASE = `Formes part de "Convivència en joc", una experiència interactiva per a la ciutat de Lleida dins del Pacte per la Convivència i el Civisme.
@@ -99,6 +99,7 @@ Regles:
 - Cada reacció és una frase en primera persona, de 15 a 35 paraules, com la diria aquella persona a la plaça. Parla d'una situació concreta de la seva vida, no de xifres.
 - El to ha de ser coherent amb el delta: positiu si guanya, crític si perd, ambivalent si és petit.
 - Fes servir els matisos del perfil: ningú és una caricatura. Una persona que perd pot reconèixer el que té de bo la proposta, i a l'inrevés.
+- Cada col·lectiu defensa els seus interessos (camp "Defensa") amb arguments, no amb retrets: mai culpis un altre col·lectiu ni parlis de ningú pel seu origen, edat, gènere, discapacitat o situació econòmica.
 - Mai estereotips ofensius ni insults. Les crítiques són fermes però respectuoses.
 - "que_canviaria": què demanaria aquesta persona per acceptar-la (o millorar-la), en una frase curta.
 - No diguis mai cap nom propi (ni el teu ni el d'altres): parla com una persona del col·lectiu.`;
