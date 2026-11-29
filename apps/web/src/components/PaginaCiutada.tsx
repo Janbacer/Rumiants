@@ -1,5 +1,6 @@
 import { ZONES_DATA, type EstatCiutat, type Lloc, type Proposta, type Queixa, type ZoneId } from "@mangala/engine";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { api } from "../api";
 import { ORIGEN, onEs, pesVot, votsTotals, type PropostaPendent, type Vot, type VotsReals } from "../propostes";
 import { Formulari } from "./Formulari";
 import { Marc } from "./Marc";
@@ -38,6 +39,26 @@ export function PaginaCiutada(props: {
   const pendents = filtrades.filter((p) => p.estat === "pendent");
   const aprovades = filtrades.filter((p) => p.estat === "validada");
 
+  // ElevenLabs: la narradora llegeix la proposta (accessibilitat).
+  const [sonant, setSonant] = useState<string | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  async function escolta(p: PropostaPendent) {
+    audio.current?.pause();
+    if (sonant === p.id) return setSonant(null);
+    setSonant(p.id);
+    const v = votsTotals(p, props.vots[p.id]);
+    const on = p.proposta.abast === "ciutat" ? "a tota la ciutat" : `a ${ZONES_DATA[p.proposta.zonaId].nom}`;
+    try {
+      const url = await api.llegeix(`${p.proposta.titol}, ${on}. ${v.favor} vots a favor i ${v.contra} en contra.`);
+      const a = new Audio(url);
+      audio.current = a;
+      a.onended = () => setSonant(null);
+      await a.play();
+    } catch {
+      setSonant(null);
+    }
+  }
+
   function seleccionaZona(z: ZoneId | null) {
     setZonaSel(z);
     setLloc(null);
@@ -60,6 +81,18 @@ export function PaginaCiutada(props: {
         >
           <div className="text-[13.5px] font-bold leading-snug">{p.proposta.titol}</div>
           <div className="mt-1 flex flex-wrap gap-1">
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                e.stopPropagation();
+                void escolta(p);
+              }}
+              className="badge badge-hora cursor-pointer"
+              title="Escolta-la (ElevenLabs)"
+            >
+              {sonant === p.id ? "🔊 Sonant…" : "🔊 Escolta-la"}
+            </span>
             <span className="badge badge-barri">{onEs(p.proposta)}</span>
             {p.proposta.lloc && <span className="badge badge-barri">📍 {p.proposta.lloc.nom}</span>}
             <span className="badge badge-autor">{ORIGEN[p.origen]}</span>
@@ -126,6 +159,7 @@ export function PaginaCiutada(props: {
           <Formulari
             tipus={obert}
             zonaInicial={zonaSel}
+            barriUsuari={props.barri}
             existents={visibles.filter((p) => p.estat === "pendent")}
             onProposta={(p: Proposta) => {
               const id = props.onAfegeix({ proposta: p, origen: "ciutadania" });

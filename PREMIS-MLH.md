@@ -7,7 +7,7 @@ si una clau no hi és, l'app continua funcionant igual.
 | Premi | Què fa a l'app | Estat |
 |---|---|---|
 | Gemini API | Tota la IA: moderar, interpretar propostes, detectar propostes semblants, recomanacions i la mediadora | ✅ Fet |
-| ElevenLabs | Veu de cada col·lectiu ("💬 Què en diuen els col·lectius?") | ✅ Fet · reclamar el codi a MLH |
+| ElevenLabs | Veu de cada col·lectiu (Ajuntament), **🔊 Escolta-la** a cada proposta i **🎙️ Dicta-ho** (Speech-to-Text) al formulari | ✅ Fet · cal el permís Speech to Text a la clau · reclamar el codi a MLH |
 | Mastra | La mediadora és un agent que prova versions amb el motor (`apps/server/src/mediadora.ts`) | ✅ Fet · provat amb Gemini |
 | Tiger Data | Registre d'esdeveniments (propostes, vots, queixes, decisions) com a sèrie temporal (`registre.ts`) | 🔑 Cal `DATABASE_URL` |
 | Auth0 | Entrada amb el correu, sense contrasenya (`Entrada.tsx`) | 🔑 Cal crear l'aplicació |

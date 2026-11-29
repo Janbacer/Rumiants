@@ -21,6 +21,7 @@ export function PaginaJoc(props: {
   onRestaura: () => void;
   onSurt: () => void;
   usuari: string;
+  barri: ZoneId | null;
 }) {
   const [benvinguda, setBenvinguda] = useState(true);
   const [afegint, setAfegint] = useState(false);
@@ -77,8 +78,12 @@ export function PaginaJoc(props: {
           </div>
           <div className="text-right text-xs text-slate-400">
             En començar: <b className="text-slate-200">{notaInicial.toFixed(1)}</b>
-            <div key={dNota} className={`anim-pop text-base font-black ${dNota > 0 ? "text-green-400" : dNota < 0 ? "text-red-400" : "text-slate-300"}`}>
-              {signe(dNota)}
+            <div className="h-6 text-base font-black">
+              {dNota !== 0 && (
+                <span key={dNota} className={`anim-pop ${dNota > 0 ? "text-green-400" : "text-red-400"}`}>
+                  {signe(dNota)}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -127,6 +132,7 @@ export function PaginaJoc(props: {
           <Formulari
             tipus="proposta"
             zonaInicial={zonaSel}
+            barriUsuari={props.barri}
             onProposta={(p) => {
               props.onAfegeix(p);
               if (p.abast !== "ciutat") setZonaSel(p.zonaId);
