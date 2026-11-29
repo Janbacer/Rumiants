@@ -60,8 +60,7 @@ Sense `DATABASE_URL` el registre és en memòria: funciona igual, però es perd 
    **Docker** (Marketplace → Docker, Ubuntu). N'hi ha prou amb el més petit.
 2. Entra-hi per SSH i:
    ```bash
-   git clone https://github.com/Janbacer/MangalaAI.git && cd MangalaAI
-   git checkout feat/base-motor-mapa
+   git clone https://github.com/Janbacer/Rumiants.git && cd Rumiants
    nano .env   # posa-hi les mateixes claus que en local
    docker build --build-arg MAPBOX_TOKEN=pk.… -t convivencia .
    docker run -d --restart unless-stopped --env-file .env -p 80:8787 convivencia

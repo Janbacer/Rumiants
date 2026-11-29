@@ -5,7 +5,7 @@ services:
     name: convivencia-en-joc
     runtime: docker
     plan: free
-    branch: feat/base-motor-mapa
+    branch: main
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/salut
     autoDeploy: true
