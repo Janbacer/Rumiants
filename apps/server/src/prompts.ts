@@ -17,7 +17,7 @@ import {
  * Context compartit per tots els prompts. És estable entre peticions (es pot
  * cachejar) i és l'única font de veritat sobre què pot fer el motor.
  */
-const CATALEG = ACCIONS.map(
+export const CATALEG = ACCIONS.map(
   (a) => `- ${a.id}: ${a.nom}. ${a.descripcio} (té efecte ${Object.keys(a.efectes).join(" i ") || "directe"})`,
 ).join("\n");
 

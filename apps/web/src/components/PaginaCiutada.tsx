@@ -1,6 +1,6 @@
 import { ZONES_DATA, type EstatCiutat, type Lloc, type Proposta, type Queixa, type ZoneId } from "@mangala/engine";
 import { useState } from "react";
-import { ORIGEN, onEs, pesVot, votsTotals, type PropostaPendent, type Vot } from "../propostes";
+import { ORIGEN, onEs, pesVot, votsTotals, type PropostaPendent, type Vot, type VotsReals } from "../propostes";
 import { Formulari } from "./Formulari";
 import { Marc } from "./Marc";
 import { Situacio } from "./Situacio";
@@ -13,7 +13,9 @@ import { Situacio } from "./Situacio";
 export function PaginaCiutada(props: {
   real: EstatCiutat;
   propostes: PropostaPendent[];
-  vots: Record<string, Vot>;
+  vots: Record<string, VotsReals>;
+  /** Empremta anònima d'aquesta persona (per saber quin és el seu vot). */
+  jo: string;
   barri: ZoneId | null;
   usuari: string;
   onVota: (id: string, v: Vot) => void;
@@ -42,8 +44,8 @@ export function PaginaCiutada(props: {
   }
 
   function Targeta({ p }: { p: PropostaPendent }) {
-    const vot = props.vots[p.id];
-    const v = votsTotals(p, vot, props.barri);
+    const vot = props.vots[p.id]?.[props.jo]?.vot;
+    const v = votsTotals(p, props.vots[p.id]);
     const doble = pesVot(p, props.barri) > 1;
     const total = v.favor + v.contra || 1;
     return (
@@ -90,7 +92,14 @@ export function PaginaCiutada(props: {
             </div>
           </>
         ) : (
-          <div className="text-[12px] font-bold text-emerald-400">✓ Aprovada per la Paeria</div>
+          <div className="flex items-center justify-between gap-2 text-[12px] font-bold text-emerald-400">
+            <span>✓ Aprovada per la Paeria</span>
+            {p.ancoratge && (
+              <a href={p.ancoratge.url} target="_blank" rel="noreferrer" className="font-semibold text-sky-300 hover:underline">
+                🔗 Verificable a Solana
+              </a>
+            )}
+          </div>
         )}
       </div>
     );

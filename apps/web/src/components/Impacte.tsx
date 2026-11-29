@@ -144,7 +144,7 @@ export function Impacte(props: {
         </button>
         {(error || assemblea.error) && <p className="text-xs text-rose-300">{error ?? assemblea.error}</p>}
       </div>
-      {props.children && <div className="flex gap-2 border-t border-white/10 bg-black/20 p-3">{props.children}</div>}
+      {props.children && <div className="flex flex-wrap gap-2 border-t border-white/10 bg-black/20 p-3">{props.children}</div>}
     </div>
   );
 }

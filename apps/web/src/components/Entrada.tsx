@@ -1,6 +1,11 @@
 import { ZONES, ZONES_DATA, type EstatCiutat, type ZoneId } from "@mangala/engine";
 import { useState } from "react";
 import { api } from "../api";
+
+const AUTH0_DOMINI = import.meta.env.VITE_AUTH0_DOMAIN;
+const AUTH0_CLIENT = import.meta.env.VITE_AUTH0_CLIENT_ID;
+/** Auth0 només surt si està configurat (.env). Si no, queden l'SMS i l'idCAT de demo. */
+const AMB_AUTH0 = Boolean(AUTH0_DOMINI && AUTH0_CLIENT);
 import { Pantalla } from "./Portada";
 
 export interface Sessio {
@@ -25,7 +30,7 @@ export function Entrada(props: {
 }) {
   const esCiutada = props.rol === "ciutada";
   const [pas, setPas] = useState<1 | 2>(1);
-  const [metode, setMetode] = useState<"sms" | "idcat" | null>(null);
+  const [metode, setMetode] = useState<"sms" | "idcat" | "auth0" | null>(null);
   const [telefon, setTelefon] = useState("");
   const [codi, setCodi] = useState("");
   const [codiDemo, setCodiDemo] = useState<string | null>(null);
@@ -43,6 +48,29 @@ export function Entrada(props: {
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      setCarregant(false);
+    }
+  }
+
+  /** Auth0: finestra emergent (correu amb codi o Google). El servidor verifica el token. */
+  async function entraAuth0() {
+    setMetode("auth0");
+    setCarregant(true);
+    setError(null);
+    try {
+      const { createAuth0Client } = await import("@auth0/auth0-spa-js");
+      const client = await createAuth0Client({
+        domain: AUTH0_DOMINI!,
+        clientId: AUTH0_CLIENT!,
+        authorizationParams: { redirect_uri: window.location.origin },
+      });
+      await client.loginWithPopup();
+      const claims = await client.getIdTokenClaims();
+      if (!claims?.__raw) throw new Error("No s'ha completat l'inici de sessió.");
+      // Tanquem la sessió d'Auth0 a l'app: només ens quedem l'empremta anònima.
+      await crida({ metode: "auth0", token: claims.__raw });
+    } catch (e) {
+      setError((e as Error).message);
       setCarregant(false);
     }
   }
@@ -88,6 +116,23 @@ export function Entrada(props: {
 
         {pas === 1 && !id && (
           <div className="space-y-3">
+            {AMB_AUTH0 && (
+              <button
+                onClick={() => void entraAuth0()}
+                disabled={carregant}
+                className="flex w-full items-center gap-3 rounded-xl border-2 border-slate-200 p-3 text-left transition hover:border-[var(--vermell)]"
+              >
+                <span className="text-2xl" aria-hidden>
+                  ✉️
+                </span>
+                <span className="flex-1">
+                  <span className="block text-[14px] font-extrabold">Entra amb el correu (Auth0)</span>
+                  <span className="block text-[12px] text-slate-500">
+                    {carregant && metode === "auth0" ? "Esperant la finestra d'Auth0…" : "Codi al correu, sense contrasenya"}
+                  </span>
+                </span>
+              </button>
+            )}
             <button
               onClick={() => {
                 setMetode("idcat");

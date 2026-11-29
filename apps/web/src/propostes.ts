@@ -20,6 +20,8 @@ export interface PropostaPendent {
   estat: "pendent" | "validada" | "rebutjada";
   /** Moment de la validació: les validades s'apliquen en aquest ordre. */
   validadaEn?: number;
+  /** Darrera decisió publicada al registre públic de Solana (devnet). */
+  ancoratge?: { url: string; estat: string };
   /** Vots de la resta de la ciutadania (simulats en el prototip). */
   vots?: { favor: number; contra: number };
 }
@@ -43,12 +45,18 @@ export const ORIGEN: Record<PropostaPendent["origen"], string> = {
 export const pesVot = (p: PropostaPendent, barri: ZoneId | null) =>
   barri && p.proposta.abast !== "ciutat" && p.proposta.zonaId === barri ? 2 : 1;
 
-/** Vots totals: els de la resta de la ciutadania més el teu (ponderat pel teu barri). */
-export function votsTotals(p: PropostaPendent, vot?: Vot, barri: ZoneId | null = null) {
-  const v = p.vots ?? { favor: 0, contra: 0 };
-  const w = pesVot(p, barri);
-  return { favor: v.favor + (vot === "favor" ? w : 0), contra: v.contra + (vot === "contra" ? w : 0) };
+/** Vots reals d'una proposta: per autor anònim, el vot i el seu pes (doble si hi viu). */
+export type VotsReals = Record<string, { vot: Vot; pes: number }>;
+
+/** Vots totals: la consulta simulada de base més tots els vots reals, ponderats. */
+export function votsTotals(p: PropostaPendent, reals?: VotsReals) {
+  const v = { ...(p.vots ?? { favor: 0, contra: 0 }) };
+  for (const { vot, pes } of Object.values(reals ?? {})) v[vot] += pes;
+  return v;
 }
+
+/** Quanta gent real (no simulada) ha votat. */
+export const nombreVotsReals = (reals?: VotsReals) => Object.keys(reals ?? {}).length;
 
 /** Pes d'una queixa: plena al teu barri, la meitat fora (si has dit on vius). */
 export const pesQueixa = (zonaId: ZoneId, barri: ZoneId | null) => (!barri || zonaId === barri ? 1 : 0.5);

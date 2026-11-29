@@ -27,6 +27,11 @@ Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mec�
   - A la dreta, la **variació dels indicadors** respecte de la situació inicial (de la ciutat o del barri seleccionat) i la **nota de convivència** (0–100: 60% satisfacció mitjana + 40% equitat).
 - Mai es mostren noms de persones: només col·lectius.
 
+### Multidispositiu i premis de MLH
+- La Lleida real és un **registre d'esdeveniments compartit** (propostes, vots, queixes, decisions): tots els mòbils veuen la mateixa ciutat i els vots arriben a l'Ajuntament en pocs segons ("🗳️ N en directe").
+- **🤝 Busca un acord (mediadora IA)**: agent de Mastra que prova versions de la proposta amb el motor.
+- Integracions opcionals (Tiger Data, Auth0, Solana, Vultr, Entire) i què ha de fer l'equip: vegeu [PREMIS-MLH.md](PREMIS-MLH.md).
+
 ### Transparència: en les conclusions, no en les persones
 
 - Tothom veu el mateix mapa, les alertes i l'impacte de les propostes. Les veus són personatges que representen un col·lectiu, no persones reals.

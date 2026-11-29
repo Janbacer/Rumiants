@@ -1,4 +1,4 @@
-import type { Alerta, EstatCiutat, Franja, IndicatorId, InformeSimulacio, ProfileId, ZoneId } from "@mangala/engine";
+import type { Alerta, EstatCiutat, Franja, IndicatorId, InformeSimulacio, ProfileId, Proposta, ZoneId } from "@mangala/engine";
 
 export type Font = "ia" | "cache";
 
@@ -103,12 +103,20 @@ export const api = {
   situacio: (estat: EstatCiutat, alerta: Alerta) => post<SituacioIA>("/api/situacio", { estat, alerta }),
   queixa: (text: string, zonaId?: ZoneId, franja?: Franja) => post<RespostaQueixa>("/api/queixa", { text, zonaId, franja }),
   /** Verificació anònima: torna una empremta, mai el número. */
-  entra: (cos: { metode: "sms"; telefon: string; codi?: string } | { metode: "idcat" }) =>
+  entra: (
+    cos: { metode: "sms"; telefon: string; codi?: string } | { metode: "idcat" } | { metode: "auth0"; token: string },
+  ) =>
     post<{ enviat?: boolean; codiDemo?: string; verificat?: boolean; id?: string }>("/api/entra", cos),
   similar: (
     nova: { titol: string; text: string; zonaId: ZoneId; abast?: string; accions: string[] },
     existents: { id: string; titol: string; zonaId: ZoneId; abast?: string; accions: string[] }[],
   ) => post<{ similar: boolean; id: string | null; motiu: string | null }>("/api/similar", { nova, existents }),
+  /** Mediadora com a agent (Mastra): prova versions amb el motor i torna la de més acord. */
+  acord: (estat: EstatCiutat, proposta: Proposta) =>
+    post<{ proposta: Proposta; perque: string; consensAbans: number; consensDespres: number; proves: number }>(
+      "/api/acord",
+      { estat, proposta },
+    ),
   recomana: (estat: EstatCiutat, focus?: { zonaId: ZoneId; tema: string; n: number }) =>
     post<{ recomanacions: Recomanacio[]; font: Font }>("/api/recomana", { estat, focus }),
 };

@@ -11,7 +11,7 @@ import {
 } from "@mangala/engine";
 import { useMemo, useState } from "react";
 import { api } from "../api";
-import { ORIGEN, arrodoneix, grupsQueixes, onEs, votsTotals, type PropostaPendent, type Vot } from "../propostes";
+import { ORIGEN, arrodoneix, grupsQueixes, nombreVotsReals, onEs, votsTotals, type PropostaPendent, type VotsReals } from "../propostes";
 import { Formulari } from "./Formulari";
 import { Impacte } from "./Impacte";
 import { Marc } from "./Marc";
@@ -26,9 +26,7 @@ export function PaginaAjuntament(props: {
   real: EstatCiutat;
   propostes: PropostaPendent[];
   queixes: Queixa[];
-  vots: Record<string, Vot>;
-  /** Barri del ciutadà que ha votat en aquesta demo (pondera el seu vot). */
-  barriVotant: ZoneId | null;
+  vots: Record<string, VotsReals>;
   usuari: string;
   onAfegeix: (p: Omit<PropostaPendent, "id" | "estat">) => string;
   onValida: (id: string) => void;
@@ -80,6 +78,26 @@ export function PaginaAjuntament(props: {
   function rebutja(p: PropostaPendent) {
     props.onRebutja(p.id);
     if (simulant === p.id) setSimulant(null);
+  }
+
+  /** La mediadora (agent de Mastra) prova versions amb el motor i afegeix la millor com a proposta nova. */
+  async function mediaAgent(p: PropostaPendent) {
+    setCarregantIA("agent");
+    setAvis(null);
+    try {
+      const r = await api.acord(real, p.proposta);
+      const id = props.onAfegeix({
+        proposta: { ...r.proposta, titol: `${r.proposta.titol} (acord)` },
+        origen: "ia",
+        perque: `${r.perque} Consens ${r.consensAbans}% → ${r.consensDespres}% (comprovat ${r.proves} vegades amb el motor).`,
+      });
+      setSimulant(id);
+      setAvis(`La mediadora ha trobat una versió amb un ${r.consensDespres}% d'acord (abans ${r.consensAbans}%).`);
+    } catch (e) {
+      setAvis(`IA: ${(e as Error).message}`);
+    } finally {
+      setCarregantIA(null);
+    }
   }
 
   async function recomana(focus?: { zonaId: ZoneId; tema: IndicatorId; n: number }) {
@@ -147,7 +165,7 @@ export function PaginaAjuntament(props: {
             informe={resultat.informe}
             etiqueta={ORIGEN[pSim.origen]}
             perque={pSim.perque}
-            vots={pSim.origen === "ia" ? undefined : votsTotals(pSim, props.vots[pSim.id], props.barriVotant)}
+            vots={pSim.origen === "ia" ? undefined : votsTotals(pSim, props.vots[pSim.id])}
             onTanca={() => setSimulant(null)}
           >
             <button
@@ -158,6 +176,13 @@ export function PaginaAjuntament(props: {
             </button>
             <button onClick={() => rebutja(pSim)} className="btn-secundari flex-1 py-2.5">
               Rebutja
+            </button>
+            <button
+              onClick={() => void mediaAgent(pSim)}
+              disabled={carregantIA !== null}
+              className="btn-secundari w-full basis-full py-2.5"
+            >
+              {carregantIA === "agent" ? "La mediadora prova versions amb el motor…" : "🤝 Busca un acord (mediadora IA)"}
             </button>
           </Impacte>
         ) : undefined
@@ -202,7 +227,8 @@ export function PaginaAjuntament(props: {
           <div className="titol-seccio">Pendents</div>
           {pendents.length === 0 && <p className="text-sm text-slate-400">No hi ha propostes pendents.</p>}
           {pendents.map((p) => {
-            const v = votsTotals(p, props.vots[p.id], props.barriVotant);
+            const v = votsTotals(p, props.vots[p.id]);
+            const reals = nombreVotsReals(props.vots[p.id]);
             const actiu = simulant === p.id;
             return (
               <div key={p.id} className={`targeta space-y-2 p-3 ${actiu ? "activa" : ""}`}>
@@ -214,6 +240,11 @@ export function PaginaAjuntament(props: {
                   {p.origen !== "ia" && (
                     <span className="badge badge-hora">
                       👍 {v.favor} · 👎 {v.contra}
+                    </span>
+                  )}
+                  {reals > 0 && (
+                    <span key={reals} className="badge badge-barri anim-pop" title="Vots de persones verificades a l'app">
+                      🗳️ {reals} en directe
                     </span>
                   )}
                 </div>
@@ -246,6 +277,17 @@ export function PaginaAjuntament(props: {
                   <span className={p.estat === "validada" ? "text-emerald-400" : "text-rose-300"}>
                     {p.estat === "validada" ? "Validada" : "Rebutjada"}
                   </span>
+                  {p.ancoratge && (
+                    <a
+                      href={p.ancoratge.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Empremta pública de la decisió a Solana (devnet)"
+                      className="anim-pop text-[11px] text-sky-300 hover:underline"
+                    >
+                      🔗
+                    </a>
+                  )}
                   <button
                     onClick={() => {
                       props.onDesfes(p.id);

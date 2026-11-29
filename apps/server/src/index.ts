@@ -1,5 +1,10 @@
 import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { existsSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createHmac, randomBytes } from "node:crypto";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import { ACCIONS, FRANGES, INDICADORS, LLOCS, PERFILS, ZONES, type Alerta, type EstatCiutat, type InformeSimulacio } from "@mangala/engine";
 import { Hono } from "hono";
 import { z } from "zod/v4";
@@ -17,6 +22,9 @@ import {
   descriuInforme,
 } from "./prompts";
 import { VEUS, generaVeu } from "./veus";
+import * as registre from "./registre";
+import { buscaAcord } from "./mediadora";
+import { SOLANA_ACTIU, ancora } from "./solana";
 
 const accioIds = ACCIONS.map((a) => a.id) as [string, ...string[]];
 const llocIds = Object.keys(LLOCS) as [string, ...string[]];
@@ -238,6 +246,54 @@ app.post("/api/veus", async (c) => {
 });
 
 /** Informe del motor → alternatives de mediació (el client les verifica amb el motor). */
+/** Mediadora com a agent (Mastra): prova versions de la proposta amb el motor i torna la millor. */
+app.post("/api/acord", async (c) => {
+  const body = (await c.req.json()) as { estat: EstatCiutat; proposta: Parameters<typeof buscaAcord>[1] };
+  try {
+    return c.json(await buscaAcord(body.estat, body.proposta));
+  } catch (e) {
+    return c.json({ error: `Mediadora: ${(e as Error).message}` }, 503);
+  }
+});
+
+/** Registre compartit d'esdeveniments de la Lleida real (Tiger Data si hi ha DATABASE_URL). */
+app.get("/api/esdeveniments", async (c) => {
+  const despres = Number(c.req.query("despres") ?? 0) || 0;
+  return c.json({ esdeveniments: await registre.llegeix(despres) });
+});
+
+app.post("/api/esdeveniments", async (c) => {
+  const body = z
+    .object({ uid: z.string().min(6).max(80), tipus: z.enum(["proposta", "decisio", "vot", "queixa", "revisio"]), dades: z.unknown() })
+    .parse(await c.req.json());
+  const json = JSON.stringify(body.dades ?? null);
+  if (json.length > 20_000) return c.json({ error: "Esdeveniment massa gran." }, 413);
+  const fila = await registre.afegeix(body.uid, body.tipus, body.dades);
+  // Decisió de la Paeria → empremta pública a Solana (en segon pla; no fa esperar ningú).
+  const d = body.dades as { id?: string; estat?: string };
+  if (SOLANA_ACTIU && body.tipus === "decisio" && d.id && (d.estat === "validada" || d.estat === "rebutjada" || d.estat === "pendent")) {
+    void (async () => {
+      try {
+        const totes = await registre.llegeix(0);
+        const proposta = totes.find((f) => f.tipus === "proposta" && (f.dades as { id?: string }).id === d.id)?.dades;
+        const vots = totes.filter((f) => f.tipus === "vot" && (f.dades as { id?: string }).id === d.id).length;
+        // Desfer una decisió també queda registrat: és part de la transparència.
+        const estat = d.estat === "pendent" ? "desfeta" : d.estat!;
+        const a = await ancora({ id: d.id!, estat, contingut: { proposta: proposta ?? d.id, decisio: d.estat, vots } });
+        await registre.afegeix(`solana-${a.signatura}`, "ancoratge", { id: d.id, estat, ...a });
+        console.log(`Solana: ${estat} ${d.id} → ${a.url}`);
+      } catch (e) {
+        console.warn(`Solana: no s'ha pogut publicar (${(e as Error).message}).`);
+      }
+    })();
+  }
+  return c.json(fila);
+});
+
+app.get("/api/activitat", async (c) =>
+  c.json({ hores: await registre.activitat(), baseDeDades: registre.ambBaseDeDades, timescale: registre.timescale }),
+);
+
 /**
  * Verificació anònima: comprovem que ets una persona, però no guardem qui ets.
  * - SMS (simulat a la demo: el codi és sempre DEMO_CODI_SMS). Del mòbil només en queda
@@ -247,6 +303,8 @@ app.post("/api/veus", async (c) => {
  */
 const SECRET_ANONIMAT = process.env.SECRET_ANONIMAT || randomBytes(32).toString("hex");
 const CODI_SMS = process.env.DEMO_CODI_SMS || "123456";
+const AUTH0_DOMINI = process.env.VITE_AUTH0_DOMAIN;
+const AUTH0_JWKS = AUTH0_DOMINI ? createRemoteJWKSet(new URL(`https://${AUTH0_DOMINI}/.well-known/jwks.json`)) : null;
 const empremta = (valor: string) => createHmac("sha256", SECRET_ANONIMAT).update(valor).digest("hex");
 
 app.post("/api/entra", async (c) => {
@@ -254,8 +312,22 @@ app.post("/api/entra", async (c) => {
     .discriminatedUnion("metode", [
       z.object({ metode: z.literal("sms"), telefon: z.string(), codi: z.string().optional() }),
       z.object({ metode: z.literal("idcat") }),
+      z.object({ metode: z.literal("auth0"), token: z.string() }),
     ])
     .parse(await c.req.json());
+  if (body.metode === "auth0") {
+    // Auth0 (correu sense contrasenya): verifiquem el token i en guardem només l'empremta del "sub".
+    if (!AUTH0_JWKS || !AUTH0_DOMINI) return c.json({ error: "Auth0 no està configurat al servidor." }, 400);
+    try {
+      const { payload } = await jwtVerify(body.token, AUTH0_JWKS, {
+        issuer: `https://${AUTH0_DOMINI}/`,
+        audience: process.env.VITE_AUTH0_CLIENT_ID,
+      });
+      return c.json({ verificat: true, id: empremta(`auth0:${payload.sub}`).slice(0, 24) });
+    } catch {
+      return c.json({ error: "No s'ha pogut verificar l'inici de sessió." }, 401);
+    }
+  }
   if (body.metode === "idcat") {
     return c.json({ verificat: true, id: empremta(`idcat:${randomBytes(16).toString("hex")}`).slice(0, 24) });
   }
@@ -278,6 +350,18 @@ app.post("/api/media", async (c) => {
   });
   return c.json({ ...data, font });
 });
+
+/**
+ * En producció (Vultr) el mateix servidor serveix la web ja compilada (apps/web/dist):
+ * una sola URL per a l'app i l'API. En desenvolupament ho fa Vite.
+ */
+const WEB_DIST = resolve(dirname(fileURLToPath(import.meta.url)), "../../web/dist");
+if (existsSync(WEB_DIST)) {
+  const arrel = relative(process.cwd(), WEB_DIST) || ".";
+  app.use("/*", serveStatic({ root: arrel }));
+  app.get("*", serveStatic({ path: `${arrel}/index.html` }));
+  console.log(`Servint la web des de ${WEB_DIST}`);
+}
 
 const port = Number(process.env.PORT || 8787);
 serve({ fetch: app.fetch, port }, () => {
