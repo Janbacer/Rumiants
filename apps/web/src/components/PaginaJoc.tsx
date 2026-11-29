@@ -97,7 +97,7 @@ export function PaginaJoc(props: {
               <b> no representen necessàriament la realitat</b> de Lleida.
             </p>
             <p className="text-[13px] text-slate-300">
-              Activa, treu o crea propostes i mira com varien la satisfacció i el conflicte. Res del que facis aquí canvia
+              Activa, treu o crea propostes i mira com varien la satisfacció i la desigualtat. Res del que facis aquí canvia
               la ciutat real ni compta com a vot.
             </p>
             <button onClick={() => setBenvinguda(false)} className="btn-primari joc w-full py-2.5">

@@ -18,7 +18,7 @@ import {
  * cachejar) i és l'única font de veritat sobre què pot fer el motor.
  */
 const CATALEG = ACCIONS.map(
-  (a) => `- ${a.id}: ${a.nom}. ${a.descripcio} (cost base ${a.cost} k€; té efecte ${Object.keys(a.efectes).join(" i ") || "directe"})`,
+  (a) => `- ${a.id}: ${a.nom}. ${a.descripcio} (té efecte ${Object.keys(a.efectes).join(" i ") || "directe"})`,
 ).join("\n");
 
 const ZONES = Object.values(ZONES_DATA)
@@ -110,7 +110,7 @@ La teva tasca: fer de mediadora. Has rebut una proposta, la seva simulació i qu
 Regles:
 - Proposa de 2 a 3 alternatives diferents entre si. Cada alternativa és una llista de canvis sobre les accions actuals: afegir una acció del catàleg, treure'n una, o ajustar-ne la intensitat (0.5–1.5).
 - Prioritza els col·lectius que més hi perden, però no a costa de fer perdre molt a un altre.
-- Tingues en compte el cost: no tot es pot resoldre gastant més.
+- Prefereix solucions proporcionades: no tot es resol afegint més accions.
 - Explica cada alternativa en una o dues frases, com ho faria una mediadora de barri.
 - El motor verificarà cada alternativa; no inventis xifres de resultat.`;
 
@@ -134,7 +134,6 @@ export function descriuInforme(inf: InformeSimulacio): string {
 Lloc: ${lloc}barri ${z.nom} (${inf.proposta.franja})
 Accions: ${accions || "cap"}
 Canvis als indicadors: ${indicadors || "cap"}
-Cost: ${inf.cost} k€
 Consens: ${inf.consens}%
 Impacte per perfil:
 ${impactes}`;
@@ -164,7 +163,7 @@ export function descriuAlerta(estat: EstatCiutat, a: Alerta): string {
   const ind = Object.entries(estat.zones[a.zonaId].indicadors[a.franja])
     .map(([k, v]) => `${INDICADOR_DEFS[k]?.nom}: ${Math.round(v)}`)
     .join(", ");
-  return `Alerta: ${a.tipus === "conflicte" ? "conflicte entre col·lectius" : "malestar d'un col·lectiu"}
+  return `Alerta: ${a.tipus === "conflicte" ? "desigualtat entre col·lectius" : "malestar d'un col·lectiu"}
 Barri: ${z.nom} (${z.descripcio})
 Franja: ${a.franja}
 ${a.lloc ? `Lloc de referència: ${a.lloc.nom}\n` : ""}Col·lectiu més afectat: ${a.perfilId}
@@ -179,12 +178,12 @@ La teva tasca: proposar a la Paeria actuacions concretes a partir de l'estat de 
 
 Regles:
 - Proposa exactament 3 actuacions, fetes amb accions del catàleg (1 a 3 accions cadascuna, intensitat 0.5–1.5), cadascuna en un barri concret ("zonaId") i en la franja on més es nota el problema ("franja").
-- Han d'atacar problemes reals de les dades: col·lectius amb satisfacció baixa, conflictes entre col·lectius o el tema de les queixes.
+- Han d'atacar problemes reals de les dades: col·lectius amb satisfacció baixa, desigualtats entre col·lectius (uns molt més satisfets que altres) o el tema de les queixes.
 - Han de ser diferents entre si (no tres variants del mateix). Cap és "la bona": cada una té conseqüències.
 - "perque": una frase que digui quin problema ataca i qui hi pot sortir perdent. Parla de col·lectius (gent gran, joves, comerç...), mai de persones amb nom.
 - "titol": curt (màxim 8 paraules).`;
 
-/** Resum de la ciutat per a la IA: barris pitjor valorats, conflictes i temes. */
+/** Resum de la ciutat per a la IA: barris pitjor valorats, desigualtats i temes. */
 export function descriuCiutat(estat: EstatCiutat, focus?: { zonaId: string; tema: string; n: number }): string {
   const barris = Object.keys(ZONES_DATA)
     .map((id) => diagnosiGeneral(estat, id as keyof typeof ZONES_DATA))
@@ -192,8 +191,8 @@ export function descriuCiutat(estat: EstatCiutat, focus?: { zonaId: string; tema
     .map((d) => {
       const c = d.conflictePrincipal;
       const pitjor = d.perfils.find((p) => p.presencia >= 0.3);
-      return `- ${d.zonaId} (${ZONES_DATA[d.zonaId].nom}): satisfacció ${d.satisfaccio}, conflicte ${d.conflicte}${
-        c ? `, conflicte principal ${PERFILS_DATA[c.alt].collectiu} vs ${PERFILS_DATA[c.baix].collectiu}${c.tema ? ` per ${INDICADOR_DEFS[c.tema]?.nom}` : ""}` : ""
+      return `- ${d.zonaId} (${ZONES_DATA[d.zonaId].nom}): satisfacció ${d.satisfaccio}, desigualtat entre col·lectius ${d.conflicte}${
+        c ? `, diferència més gran: ${PERFILS_DATA[c.alt].collectiu} molt més satisfet que ${PERFILS_DATA[c.baix].collectiu}${c.tema ? ` per ${INDICADOR_DEFS[c.tema]?.nom}` : ""}` : ""
       }${pitjor ? `; pitjor: ${PERFILS_DATA[pitjor.perfilId].collectiu} (${pitjor.satisfaccio}) per ${pitjor.preocupacions.slice(0, 2).map((i) => INDICADOR_DEFS[i]?.nom).join(", ") || "res greu"}` : ""}`;
     })
     .join("\n");

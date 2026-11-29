@@ -1,5 +1,5 @@
 import { INDICADOR_DEFS } from "./data/perfils";
-import { equitat, satisfaccioCiutat, satisfaccioZona, sensibilitat, simula } from "./simulate";
+import { equitat, presenciaProposta, satisfaccioCiutat, satisfaccioZona, sensibilitat, simula } from "./simulate";
 import {
   INDICADORS,
   PERFILS,
@@ -143,7 +143,7 @@ export function votsSimulats(estat: EstatCiutat, proposta: Proposta): { favor: n
   let contra = 0;
   for (const zonaId of zones) {
     const { informe } = simula(estat, { ...proposta, zonaId });
-    const pres = estat.zones[zonaId].presencia[proposta.franja];
+    const pres = presenciaProposta(estat, { ...proposta, zonaId });
     for (const i of informe.impactes) {
       const n = Math.round(pres[i.perfilId] * (proposta.abast === "ciutat" ? 8 : 30));
       if (i.accepta) favor += n;

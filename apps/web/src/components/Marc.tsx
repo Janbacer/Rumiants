@@ -16,7 +16,7 @@ export function Marc(props: {
   /** "" (vermell Paeria), "joc" (blau) o "realitat" (ambre). */
   colorCap: "" | "joc" | "realitat";
   onSurt: () => void;
-  /** Franja sota la capçalera (nota, pressupost...). */
+  /** Franja sota la capçalera (nota, recomptes...). */
   franja?: ReactNode;
   pestanyes?: { id: string; etiqueta: string }[];
   pestanya?: string;
@@ -38,7 +38,7 @@ export function Marc(props: {
           {(
             [
               ["satisfaccio", "Satisfacció"],
-              ["conflicte", "Conflicte"],
+              ["conflicte", "Desigualtat"],
             ] as const
           ).map(([v, etiqueta]) => (
             <button key={v} onClick={() => setVista(v)} className={vista === v ? "actiu" : ""}>
@@ -50,7 +50,7 @@ export function Marc(props: {
 
       <div className="panell pointer-events-none absolute bottom-6 left-[376px] rounded-xl px-3 py-2 text-xs">
         <div className="mb-1 text-slate-300">
-          {vista === "satisfaccio" ? "Satisfacció del barri" : "Conflicte entre col·lectius"}
+          {vista === "satisfaccio" ? "Satisfacció del barri" : "Desigualtat entre col·lectius"}
           {props.marcaLlegenda && <b className="ml-1 text-[var(--groc-clar)]">· {props.marcaLlegenda}</b>}
         </div>
         <div className="flex items-center gap-2">

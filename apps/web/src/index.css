@@ -23,6 +23,12 @@ body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-se
 
 @layer components {
   /* Pantalles d'entrada (portada, menú) */
+  .vel-portada {
+    background:
+      radial-gradient(ellipse 60% 55% at center, rgb(150 10 24 / 0.86) 0%, rgb(170 14 30 / 0.6) 60%, rgb(170 14 30 / 0.22) 100%),
+      linear-gradient(135deg, rgb(200 16 46 / 0.18), rgb(110 0 20 / 0.3));
+  }
+  .vel-portada + div .targeta-blanca { box-shadow: 0 18px 40px rgb(0 0 0 / 0.35); }
   .pantalla-vermella {
     min-height: 100%;
     background: linear-gradient(135deg, var(--vermell) 0%, var(--vermell-viu) 50%, var(--vermell-fosc) 100%);

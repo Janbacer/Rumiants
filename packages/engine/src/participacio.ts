@@ -3,6 +3,7 @@ import {
   INDICADORS,
   type EstatCiutat,
   type Franja,
+  type FranjaProposta,
   type IndicatorId,
   type ProfileId,
   type ZoneId,
@@ -29,7 +30,8 @@ export interface Queixa {
   /** Identificador anònim de qui l'ha feta (mai el nom ni el DNI). */
   autor: string;
   zonaId: ZoneId;
-  franja: Franja;
+  /** "sempre": el problema hi és de dia i de nit (mig punt a cada franja). */
+  franja: FranjaProposta;
   tema: IndicatorId;
   perfilId?: ProfileId;
   /** Text ja moderat. Només el veu la Paeria. */
@@ -58,9 +60,12 @@ export function queixesBase(estat: EstatCiutat, zonaId: ZoneId, franja: Franja, 
 /** Efecte d'una queixa comptada: empeny l'indicador una mica cap a "pitjor" (és percepció veïnal). */
 function aplicaQueixa(estat: EstatCiutat, q: Pick<Queixa, "zonaId" | "franja" | "tema">): EstatCiutat {
   const nou = structuredClone(estat);
-  const ind = nou.zones[q.zonaId].indicadors[q.franja];
+  const franges: Franja[] = q.franja === "sempre" ? ["dia", "nit"] : [q.franja];
   const signe = INDICADOR_DEFS[q.tema]?.invers ? 1 : -1;
-  ind[q.tema] = Math.max(0, Math.min(100, ind[q.tema] + signe * PES_QUEIXA));
+  for (const f of franges) {
+    const ind = nou.zones[q.zonaId].indicadors[f];
+    ind[q.tema] = Math.max(0, Math.min(100, ind[q.tema] + (signe * PES_QUEIXA) / franges.length));
+  }
   return nou;
 }
 
@@ -105,7 +110,7 @@ export function resumQueixes(
     tema,
     total:
       queixesBase(estat, zonaId, franja, tema) +
-      queixes.filter((q) => q.estat === "comptada" && q.zonaId === zonaId && q.franja === franja && q.tema === tema)
+      queixes.filter((q) => q.estat === "comptada" && q.zonaId === zonaId && (q.franja === franja || q.franja === "sempre") && q.tema === tema)
         .length,
   }))
     .filter((x) => x.total > 0)

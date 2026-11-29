@@ -407,3 +407,17 @@ describe("abast de ciutat", () => {
     expect(e2.zones.mariola).not.toEqual(e.zones.mariola);
   });
 });
+
+describe("franja sempre", () => {
+  it("s'aplica de dia i de nit, i el cost es paga una vegada", async () => {
+    const { simula } = await import("../src");
+    const e = estatInicial();
+    const p = { titol: "Neteja", zonaId: "pardinyes" as const, franja: "sempre" as const, accions: [{ accioId: "neteja_intensiva", intensitat: 1 }] };
+    const { estat, informe } = simula(e, p);
+    expect(estat.zones.pardinyes.indicadors.dia.neteja).toBeGreaterThan(e.zones.pardinyes.indicadors.dia.neteja);
+    expect(estat.zones.pardinyes.indicadors.nit.neteja).toBeGreaterThan(e.zones.pardinyes.indicadors.nit.neteja);
+    expect(estat.pressupostGastat).toBe(informe.cost);
+    expect(informe.proposta.franja).toBe("sempre");
+    expect(informe.consens).toBeGreaterThanOrEqual(0);
+  });
+});

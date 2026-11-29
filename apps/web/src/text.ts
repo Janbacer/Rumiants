@@ -12,7 +12,7 @@ export function paraulaSatisfaccio(v: number): string {
   return "Molt bé";
 }
 
-/** Conflicte (distància entre col·lectius) en paraules. */
+/** Desigualtat (distància entre el col·lectiu més i menys satisfet) en paraules. */
 export function paraulaConflicte(v: number): string {
   if (v < 15) return "Baix";
   if (v < 30) return "Moderat";

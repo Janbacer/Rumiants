@@ -25,7 +25,7 @@ export function colorSatisfaccio(v: number): string {
   ]);
 }
 
-/** Conflicte (distància entre el col·lectiu més i menys satisfet): gris (0) → taronja → magenta (≥40). */
+/** Desigualtat (distància entre el col·lectiu més i menys satisfet): gris (0) → taronja → magenta (≥40). */
 export const CONF_MAX = 40;
 export function colorConflicte(v: number): string {
   return escala(v / CONF_MAX, [

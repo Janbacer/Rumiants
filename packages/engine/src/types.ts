@@ -121,6 +121,9 @@ export interface AccioAplicada {
   intensitat: number;
 }
 
+/** Franja d'una proposta: "sempre" s'aplica de dia i de nit. */
+export type FranjaProposta = Franja | "sempre";
+
 export interface Proposta {
   titol: string;
   /** Barri on s'aplica: el motor calcula per barris. */
@@ -132,7 +135,8 @@ export interface Proposta {
    * Amb "ciutat", l'actuació s'aplica a tots els barris (vegeu aplicaProposta).
    */
   abast?: "barri" | "lloc" | "ciutat";
-  franja: Franja;
+  /** Quan s'aplica: de dia, de nit o sempre (dia i nit, o quan l'hora no hi té res a veure). */
+  franja: FranjaProposta;
   accions: AccioAplicada[];
   /** Qui proposa: ciutadà, entitat, empresa, Paeria... (informatiu) */
   proposant?: string;

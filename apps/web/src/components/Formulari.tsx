@@ -4,7 +4,7 @@ import {
   LLOCS,
   ZONES,
   ZONES_DATA,
-  type Franja,
+  type FranjaProposta,
   type IndicatorId,
   type Lloc,
   type Proposta,
@@ -56,12 +56,20 @@ export function Formulari(props: {
   onTanca: () => void;
 }) {
   const esProposta = props.tipus === "proposta";
+  // Les queixes s'agrupen per barri: no tenen opció "tota la ciutat".
+  const abasts = (
+    [
+      ["barri", "🏘️ Un barri"],
+      ["lloc", "📍 Un lloc concret"],
+      ["ciutat", "🏙️ Tota la ciutat"],
+    ] as const
+  ).filter(([a]) => esProposta || a !== "ciutat");
   const [titol, setTitol] = useState("");
   const [text, setText] = useState("");
   const [zonaId, setZonaId] = useState<ZoneId>(props.zonaInicial ?? "centre_historic");
   const [abast, setAbast] = useState<Abast>("barri");
   const [nomLloc, setNomLloc] = useState("");
-  const [franja, setFranja] = useState<Franja>("nit");
+  const [franja, setFranja] = useState<FranjaProposta>("sempre");
   const [tema, setTema] = useState<IndicatorId | "">("");
   const [carregant, setCarregant] = useState(false);
   const [moderacio, setModeracio] = useState<Moderacio | null>(null);
@@ -71,9 +79,9 @@ export function Formulari(props: {
 
   const context = () =>
     [
-      `Barri: ${ZONES_DATA[zonaId].nom}.`,
-      abast === "ciutat" ? "Abast: tota la ciutat." : abast === "lloc" && nomLloc ? `Lloc concret: ${nomLloc}.` : "Abast: el barri.",
-      `Quan: ${franja === "nit" ? "de nit" : "de dia"}.`,
+      abast === "ciutat" ? "Abast: tota la ciutat." : `Barri: ${ZONES_DATA[zonaId].nom}.`,
+      abast === "lloc" && nomLloc ? `Lloc concret: ${nomLloc}.` : "",
+      `Quan: ${franja === "nit" ? "de nit" : franja === "dia" ? "de dia" : "a qualsevol hora"}.`,
       tema ? `Tema: ${INDICADOR_DEFS[tema]?.nom}.` : "",
     ].join(" ");
 
@@ -114,7 +122,7 @@ export function Formulari(props: {
         props.onProposta?.(p, text);
         props.onTanca();
       } else {
-        const r = await api.queixa(`${text}\n(${context()})`, zonaId, franja);
+        const r = await api.queixa(`${text}\n(${context()})`, zonaId, franja === "sempre" ? undefined : franja);
         if (!r.moderacio.acceptable) return setModeracio(r.moderacio);
         const temaFinal = tema || r.tema;
         if (!temaFinal) return setError("No hem pogut saber de què es tracta. Tria el tema.");
@@ -196,17 +204,43 @@ export function Formulari(props: {
           <input id="f-titol" value={titol} onChange={(e) => setTitol(e.target.value)} placeholder="Ex.: Més llum al camí del parc" className="camp" />
         </label>
       )}
+      <div className="space-y-1 text-[13px]">
+        <span className="text-slate-300">Abast</span>
+        <div className="interruptor w-full">
+          {abasts.map(([a, etiqueta]) => (
+            <button key={a} onClick={() => setAbast(a)} className={`flex-1 ${abast === a ? "actiu" : ""}`}>
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+      </div>
+      {abast !== "ciutat" && (
+        <div className={`grid gap-3 ${abast === "lloc" ? "sm:grid-cols-2" : ""}`}>
+          <label className="block space-y-1 text-[13px]">
+            <span className="text-slate-300">Barri</span>
+            <select id="f-barri" value={zonaId} onChange={(e) => setZonaId(e.target.value as ZoneId)} className="camp">
+              {ZONES.map((z) => (
+                <option key={z} value={z}>
+                  {ZONES_DATA[z].nom}
+                </option>
+              ))}
+            </select>
+          </label>
+          {abast === "lloc" && (
+            <label className="block space-y-1 text-[13px]">
+              <span className="text-slate-300">Lloc concret</span>
+              <input
+                id="f-lloc"
+                value={nomLloc}
+                onChange={(e) => setNomLloc(e.target.value)}
+                placeholder="Ex.: Plaça de Ricard Vinyes"
+                className="camp"
+              />
+            </label>
+          )}
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block space-y-1 text-[13px]">
-          <span className="text-slate-300">Barri</span>
-          <select id="f-barri" value={zonaId} onChange={(e) => setZonaId(e.target.value as ZoneId)} className="camp">
-            {ZONES.map((z) => (
-              <option key={z} value={z}>
-                {ZONES_DATA[z].nom}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className="block space-y-1 text-[13px]">
           <span className="text-slate-300">Tema</span>
           <select id="f-tema" value={tema} onChange={(e) => setTema(e.target.value as IndicatorId | "")} className="camp">
@@ -218,40 +252,21 @@ export function Formulari(props: {
             ))}
           </select>
         </label>
-      </div>
-      <div className="space-y-1 text-[13px]">
-        <span className="text-slate-300">Abast</span>
-        <div className="interruptor w-full">
-          {(
-            [
-              ["barri", "🏘️ Barri"],
-              ["lloc", "📍 Lloc concret"],
-              ["ciutat", "🏙️ Tota la ciutat"],
-            ] as const
-          ).map(([a, etiqueta]) => (
-            <button key={a} onClick={() => setAbast(a)} className={`flex-1 ${abast === a ? "actiu" : ""}`}>
-              {etiqueta}
-            </button>
-          ))}
-        </div>
-        {abast === "lloc" && (
-          <input
-            id="f-lloc"
-            value={nomLloc}
-            onChange={(e) => setNomLloc(e.target.value)}
-            placeholder="Quin lloc? Ex.: Plaça de Ricard Vinyes, camí del parc…"
-            className="camp mt-2"
-          />
-        )}
-      </div>
-      <div className="space-y-1 text-[13px]">
-        <span className="text-slate-300">Quan passa?</span>
-        <div className="interruptor w-full">
-          {(["dia", "nit"] as const).map((f) => (
-            <button key={f} onClick={() => setFranja(f)} className={`flex-1 ${franja === f ? "actiu-ambre" : ""}`}>
-              {f === "dia" ? "☀️ De dia" : "🌙 De nit"}
-            </button>
-          ))}
+        <div className="space-y-1 text-[13px]">
+          <span className="text-slate-300">Quan?</span>
+          <div className="interruptor w-full">
+            {(
+              [
+                ["sempre", "🕐 Sempre"],
+                ["dia", "☀️ Dia"],
+                ["nit", "🌙 Nit"],
+              ] as const
+            ).map(([f, etiqueta]) => (
+              <button key={f} onClick={() => setFranja(f)} className={`flex-1 ${franja === f ? "actiu-ambre" : ""}`}>
+                {etiqueta}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       <label className="block space-y-1 text-[13px]">

@@ -1,6 +1,6 @@
 import {
   LLOCS,
-  aplicaProposta,
+  aplicaPropostes,
   estatInicial,
   registraQueixa,
   resolRevisio,
@@ -9,7 +9,7 @@ import {
   type Proposta,
   type Queixa,
 } from "@mangala/engine";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PaginaAjuntament } from "./components/PaginaAjuntament";
 import { PaginaCiutada } from "./components/PaginaCiutada";
 import { PaginaJoc } from "./components/PaginaJoc";
@@ -19,7 +19,9 @@ import type { PropostaJoc, PropostaPendent, Vot } from "./propostes";
 /**
  * Navegació i estat compartit.
  *
- * - `real`: la Lleida real. Només la canvia l'Ajuntament (validant) o les queixes comptades.
+ * - `base`: la Lleida de partida amb les queixes comptades.
+ * - `real`: `base` + les propostes validades, en l'ordre en què es van validar. Així desfer una
+ *   validació (o un rebuig) és tornar-la a pendent i la ciutat es recalcula sola.
  * - `propostes`: propostes reals (ciutadania, IA o Paeria), que la ciutadania vota.
  * - `vots`: el vot d'aquesta persona a cada proposta (un per proposta, es pot canviar).
  * - `propostesJoc`: les de la partida del joc; viuen apart i no toquen la ciutat real.
@@ -81,8 +83,19 @@ const propostesJocInicials = (): PropostaJoc[] => EXEMPLES_JOC.map((p) => ({ id:
 
 export default function App() {
   const [pantalla, setPantalla] = useState<Pantalla>("portada");
-  const [real, setReal] = useState<EstatCiutat>(estatInicial);
+  const [base, setBase] = useState<EstatCiutat>(estatInicial);
   const [propostes, setPropostes] = useState<PropostaPendent[]>(() => propostesExemple(estatInicial()));
+  const real = useMemo(
+    () =>
+      aplicaPropostes(
+        base,
+        propostes
+          .filter((p) => p.estat === "validada")
+          .sort((a, b) => (a.validadaEn ?? 0) - (b.validadaEn ?? 0))
+          .map((p) => p.proposta),
+      ),
+    [base, propostes],
+  );
   const [vots, setVots] = useState<Record<string, Vot>>({});
   const [queixes, setQueixes] = useState<Queixa[]>([]);
   const [propostesJoc, setPropostesJoc] = useState<PropostaJoc[]>(propostesJocInicials);
@@ -101,9 +114,12 @@ export default function App() {
   function valida(id: string) {
     const p = propostes.find((x) => x.id === id);
     if (!p || p.estat !== "pendent") return;
-    setReal((e) => aplicaProposta(e, p.proposta));
-    setPropostes((ps) => ps.map((x) => (x.id === id ? { ...x, estat: "validada" } : x)));
+    setPropostes((ps) => ps.map((x) => (x.id === id ? { ...x, estat: "validada", validadaEn: Date.now() } : x)));
   }
+
+  /** Desfà una validació o un rebuig (per si s'ha premut sense voler): torna a pendent. */
+  const desfes = (id: string) =>
+    setPropostes((ps) => ps.map((x) => (x.id === id ? { ...x, estat: "pendent", validadaEn: undefined } : x)));
 
   const rebutja = (id: string) =>
     setPropostes((ps) => ps.map((x) => (x.id === id ? { ...x, estat: "rebutjada" } : x)));
@@ -118,15 +134,15 @@ export default function App() {
     });
 
   function queixa(q: Omit<Queixa, "estat" | "id" | "autor" | "moment">): Queixa["estat"] {
-    const r = registraQueixa(real, queixes, { ...q, id: `q${Date.now()}`, autor, moment: Date.now() });
-    setReal(r.estat);
+    const r = registraQueixa(base, queixes, { ...q, id: `q${Date.now()}`, autor, moment: Date.now() });
+    setBase(r.estat);
     setQueixes((qs) => [r.queixa, ...qs]);
     return r.queixa.estat;
   }
 
   /** Revisa un grup de queixes d'una onada d'un sol cop (cada una sobre l'estat anterior). */
   function revisaQueixes(ids: string[], valida: boolean) {
-    let e = real;
+    let e = base;
     const noves = new Map<string, Queixa>();
     for (const id of ids) {
       const q = queixes.find((x) => x.id === id);
@@ -135,13 +151,13 @@ export default function App() {
       e = r.estat;
       noves.set(id, r.queixa);
     }
-    setReal(e);
+    setBase(e);
     setQueixes((qs) => qs.map((x) => noves.get(x.id) ?? x));
   }
 
   /** Per a la demo: moltes queixes iguals de comptes nous en pocs minuts. */
   function simulaOnada() {
-    let e = real;
+    let e = base;
     let qs = queixes;
     const ara = Date.now();
     for (let i = 0; i < 7; i++) {
@@ -157,16 +173,17 @@ export default function App() {
       e = r.estat;
       qs = [r.queixa, ...qs];
     }
-    setReal(e);
+    setBase(e);
     setQueixes(qs);
   }
 
   switch (pantalla) {
     case "portada":
-      return <Portada onTria={(r) => setPantalla(r === "paeria" ? "paeria" : "menu")} />;
+      return <Portada estat={real} onTria={(r) => setPantalla(r === "paeria" ? "paeria" : "menu")} />;
     case "menu":
       return (
         <MenuCiutada
+          estat={real}
           onTria={(p) => {
             if (p === "joc") setInicialJoc(real);
             setPantalla(p);
@@ -184,6 +201,7 @@ export default function App() {
           onAfegeix={afegeix}
           onValida={valida}
           onRebutja={rebutja}
+          onDesfes={desfes}
           onRevisaQueixes={revisaQueixes}
           onSimulaOnada={simulaOnada}
           onSurt={() => setPantalla("portada")}

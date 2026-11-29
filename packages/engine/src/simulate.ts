@@ -143,6 +143,63 @@ export function simula(
   estat: EstatCiutat,
   proposta: Proposta,
 ): { estat: EstatCiutat; informe: InformeSimulacio } {
+  if (proposta.franja !== "sempre") return simulaFranja(estat, { ...proposta, franja: proposta.franja });
+  // "Sempre": s'aplica de dia i després de nit; l'informe fa la mitjana de les dues franges.
+  const d = simulaFranja(estat, { ...proposta, franja: "dia" });
+  const n = simulaFranja(d.estat, { ...proposta, franja: "nit" });
+  n.estat.pressupostGastat -= n.informe.cost; // el cost es paga una sola vegada
+  const presencia = presenciaProposta(estat, proposta);
+  const impactes: ImpactePerfil[] = d.informe.impactes.map((id) => {
+    const inn = n.informe.impactes.find((x) => x.perfilId === id.perfilId)!;
+    const fonts = new Map<Contribucio["font"], number>();
+    for (const c of [...id.motius, ...inn.motius]) fonts.set(c.font, (fonts.get(c.font) ?? 0) + c.punts / 2);
+    const delta = round1((id.delta + inn.delta) / 2);
+    return {
+      perfilId: id.perfilId,
+      abans: round1((id.abans + inn.abans) / 2),
+      despres: round1((id.despres + inn.despres) / 2),
+      delta,
+      ciutatAbans: id.ciutatAbans,
+      ciutatDespres: inn.ciutatDespres,
+      motius: [...fonts]
+        .map(([font, punts]) => ({ font, punts: round1(punts) }))
+        .filter((c) => Math.abs(c.punts) >= 0.1)
+        .sort((a, b) => Math.abs(b.punts) - Math.abs(a.punts)),
+      accepta: delta >= -PERDUA_TOLERADA,
+    };
+  });
+  const deltaIndicadors: DeltaIndicadors = {};
+  for (const i of INDICADORS) {
+    const v = round1(((d.informe.deltaIndicadors[i] ?? 0) + (n.informe.deltaIndicadors[i] ?? 0)) / 2);
+    if (Math.abs(v) > 0.05) deltaIndicadors[i] = v;
+  }
+  return {
+    estat: n.estat,
+    informe: {
+      proposta: { ...n.informe.proposta, franja: "sempre" },
+      impactes,
+      deltaIndicadors,
+      cost: d.informe.cost,
+      consens: calculaConsens(impactes, presencia),
+      equitatAbans: d.informe.equitatAbans,
+      equitatDespres: n.informe.equitatDespres,
+      efectesRetardats: [...d.informe.efectesRetardats, ...n.informe.efectesRetardats],
+      avisos: [...new Set([...d.informe.avisos, ...n.informe.avisos])],
+    },
+  };
+}
+
+/** Presència dels col·lectius on i quan s'aplica la proposta ("sempre": mitjana de dia i nit). */
+export function presenciaProposta(estat: EstatCiutat, proposta: Proposta): Record<ProfileId, number> {
+  const pr = estat.zones[proposta.zonaId].presencia;
+  if (proposta.franja !== "sempre") return pr[proposta.franja];
+  return Object.fromEntries(PERFILS.map((p) => [p, (pr.dia[p] + pr.nit[p]) / 2])) as Record<ProfileId, number>;
+}
+
+function simulaFranja(
+  estat: EstatCiutat,
+  proposta: Proposta & { franja: Franja },
+): { estat: EstatCiutat; informe: InformeSimulacio } {
   const avisos: string[] = [];
   const nou = structuredClone(estat);
   const { zonaId, franja } = proposta;
@@ -336,7 +393,7 @@ export interface Presentabilitat {
  * presentar-la a la Paeria, que és qui decideix.
  */
 export function avaluaPresentacio(estat: EstatCiutat, informe: InformeSimulacio): Presentabilitat {
-  const presencia = estat.zones[informe.proposta.zonaId].presencia[informe.proposta.franja];
+  const presencia = presenciaProposta(estat, informe.proposta);
   const consensOk = informe.consens >= CONSENS_MINIM_PRESENTAR;
   const costOk = informe.cost <= COST_MAXIM_PROPOSTA;
   const faltaConvencer = informe.impactes

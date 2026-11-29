@@ -30,6 +30,7 @@ export function PaginaAjuntament(props: {
   onAfegeix: (p: Omit<PropostaPendent, "id" | "estat">) => string;
   onValida: (id: string) => void;
   onRebutja: (id: string) => void;
+  onDesfes: (id: string) => void;
   onRevisaQueixes: (ids: string[], valida: boolean) => void;
   onSimulaOnada: () => void;
   onSurt: () => void;
@@ -119,10 +120,13 @@ export function PaginaAjuntament(props: {
       franja={
         <div className="flex items-center justify-between border-b border-white/10 bg-white/5 px-[18px] py-2 text-xs">
           <span>
-            Pressupost gastat: <b className="text-[var(--groc-clar)]">{Math.round(real.pressupostGastat)} k€</b>
+            Pendents: <b className="text-[var(--groc-clar)]">{pendents.length}</b>
           </span>
           <span>
             Validades: <b className="text-[var(--groc-clar)]">{historial.filter((p) => p.estat === "validada").length}</b>
+          </span>
+          <span>
+            Rebutjades: <b className="text-[var(--groc-clar)]">{historial.filter((p) => p.estat === "rebutjada").length}</b>
           </span>
         </div>
       }
@@ -140,7 +144,6 @@ export function PaginaAjuntament(props: {
             etiqueta={ORIGEN[pSim.origen]}
             perque={pSim.perque}
             vots={pSim.origen === "ia" ? undefined : votsTotals(pSim, props.vots[pSim.id])}
-            mostraCost
             onTanca={() => setSimulant(null)}
           >
             <button
@@ -233,11 +236,21 @@ export function PaginaAjuntament(props: {
             <div className="space-y-1 border-t border-white/10 pt-3">
               <div className="titol-seccio">Historial</div>
               {historial.map((p) => (
-                <div key={p.id} className="flex justify-between gap-2 text-[13px]">
-                  <span className="truncate">{p.proposta.titol}</span>
+                <div key={p.id} className="flex items-center justify-between gap-2 text-[13px]">
+                  <span className="min-w-0 flex-1 truncate">{p.proposta.titol}</span>
                   <span className={p.estat === "validada" ? "text-emerald-400" : "text-rose-300"}>
                     {p.estat === "validada" ? "Validada" : "Rebutjada"}
                   </span>
+                  <button
+                    onClick={() => {
+                      props.onDesfes(p.id);
+                      setAvis(`"${p.proposta.titol}" torna a estar pendent.`);
+                    }}
+                    title="Desfés: torna-la a pendent"
+                    className="xip hover:bg-black/50"
+                  >
+                    ↶ Desfés
+                  </button>
                 </div>
               ))}
             </div>

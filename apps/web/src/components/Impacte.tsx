@@ -14,7 +14,6 @@ export function Impacte(props: {
   etiqueta?: string;
   perque?: string;
   vots?: { favor: number; contra: number };
-  mostraCost: boolean;
   onTanca: () => void;
   children?: ReactNode;
 }) {
@@ -55,7 +54,7 @@ export function Impacte(props: {
               📍 {p.lloc ? `${p.lloc.nom} · ` : ""}
               {ZONES_DATA[p.zonaId].nom}
             </span>
-            <span className="badge badge-hora">{p.franja === "nit" ? "🌙 de nit" : "☀️ de dia"}</span>
+            <span className="badge badge-hora">{p.franja === "nit" ? "🌙 de nit" : p.franja === "dia" ? "☀️ de dia" : "🕐 sempre"}</span>
             {props.etiqueta && <span className="badge badge-autor">{props.etiqueta}</span>}
           </div>
           <h3 className="text-lg font-extrabold leading-tight">{p.titol}</h3>
@@ -69,14 +68,13 @@ export function Impacte(props: {
           </div>
         </div>
 
-        <div className={`grid gap-2 ${props.mostraCost ? "grid-cols-3" : "grid-cols-2"}`}>
+        <div className="grid grid-cols-2 gap-2">
           <Xifra valor={`${inf.consens}%`} etiqueta="Hi estan d'acord" color={colorSatisfaccio(inf.consens)} />
           <Xifra
             valor={signe(Math.round((inf.equitatDespres - inf.equitatAbans) * 10) / 10)}
             etiqueta="Equitat ciutat"
             color={inf.equitatDespres >= inf.equitatAbans ? "#4ade80" : "#f87171"}
           />
-          {props.mostraCost && <Xifra valor={`${inf.cost} k€`} etiqueta="Cost" />}
         </div>
 
         {props.vots && (

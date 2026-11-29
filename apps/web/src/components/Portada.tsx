@@ -1,4 +1,6 @@
+import type { EstatCiutat } from "@mangala/engine";
 import type { ReactNode } from "react";
+import { Mapa } from "./Mapa";
 
 function Opcio(props: { icona: string; titol: string; text: string; onClick: () => void }) {
   return (
@@ -12,14 +14,22 @@ function Opcio(props: { icona: string; titol: string; text: string; onClick: () 
   );
 }
 
-function Pantalla(props: { titol: string; text: string; children: ReactNode; peu?: ReactNode }) {
+/** Pantalla vermella amb el mapa de Lleida girant de fons. */
+function Pantalla(props: { estat: EstatCiutat; titol: string; text: string; children: ReactNode; peu?: ReactNode }) {
   return (
-    <div className="pantalla-vermella flex h-full flex-col items-center justify-center overflow-y-auto p-6 text-center">
-      <span className="insignia-blanca mb-4">HackEPS 2026 · Lleida</span>
-      <h1 className="mb-3 text-4xl font-extrabold tracking-tight sm:text-6xl">{props.titol}</h1>
-      <p className="mb-9 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">{props.text}</p>
-      <div className="flex flex-wrap justify-center gap-5">{props.children}</div>
-      {props.peu}
+    <div className="relative h-full w-full overflow-hidden text-white">
+      <div className="pointer-events-none absolute inset-0" aria-hidden>
+        <Mapa estat={props.estat} vista="satisfaccio" zonaSel={null} lloc={null} onZona={() => {}} fons />
+      </div>
+      {/* Vel vermell: deixa veure el mapa però manté el text llegible. */}
+      <div className="vel-portada pointer-events-none absolute inset-0" aria-hidden />
+      <div className="relative flex h-full flex-col items-center justify-center overflow-y-auto p-6 text-center">
+        <span className="insignia-blanca mb-4">HackEPS 2026 · Lleida</span>
+        <h1 className="mb-3 text-4xl font-extrabold tracking-tight drop-shadow-lg sm:text-6xl">{props.titol}</h1>
+        <p className="mb-9 max-w-xl text-base leading-relaxed text-white/95 drop-shadow sm:text-lg">{props.text}</p>
+        <div className="flex flex-wrap justify-center gap-5">{props.children}</div>
+        {props.peu}
+      </div>
     </div>
   );
 }
@@ -28,9 +38,10 @@ function Pantalla(props: { titol: string; text: string; children: ReactNode; peu
  * Portada (disseny de l'Emma): pantalla vermella i dos rols.
  * Per a la presentació no hi ha registre: triar el rol fa la funció d'entrar.
  */
-export function Portada(props: { onTria: (rol: "paeria" | "ciutada") => void }) {
+export function Portada(props: { estat: EstatCiutat; onTria: (rol: "paeria" | "ciutada") => void }) {
   return (
     <Pantalla
+      estat={props.estat}
       titol="Convivència en Joc"
       text="Una ciutat compartida per persones amb necessitats diferents. Cada decisió ajuda algú i en deixa un altre per a més endavant."
       peu={<p className="mt-8 max-w-md text-xs text-white/70">Anònim: no guardem qui ets. Només col·lectius, mai noms.</p>}
@@ -52,9 +63,10 @@ export function Portada(props: { onTria: (rol: "paeria" | "ciutada") => void }) 
 }
 
 /** Menú del ciutadà: la informació real i el joc, separats. */
-export function MenuCiutada(props: { onTria: (p: "real" | "joc") => void; onTorna: () => void }) {
+export function MenuCiutada(props: { estat: EstatCiutat; onTria: (p: "real" | "joc") => void; onTorna: () => void }) {
   return (
     <Pantalla
+      estat={props.estat}
       titol="Què vols fer?"
       text="La informació real i el joc van per separat: el que facis al joc no canvia res de la ciutat real."
       peu={
@@ -72,7 +84,7 @@ export function MenuCiutada(props: { onTria: (p: "real" | "joc") => void; onTorn
       <Opcio
         icona="🎮"
         titol="Joc · Simulació"
-        text="Activa, treu o crea propostes en una Lleida simulada i mira com varien la satisfacció i el conflicte."
+        text="Activa, treu o crea propostes en una Lleida simulada i mira com varien la satisfacció i la desigualtat."
         onClick={() => props.onTria("joc")}
       />
     </Pantalla>

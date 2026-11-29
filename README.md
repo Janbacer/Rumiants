@@ -10,15 +10,15 @@ Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mec�
 ## Pantalles
 
 - **Portada**: dos rols, **Ajuntament** i **Ciutadà** (sense registre per a la presentació). El ciutadà tria després entre **Lleida real** i **Joc**, que van per separat.
-- **Vista general**: la satisfacció i els problemes són generals (dia i nit ponderats). Mapa per barris amb vistes **Satisfacció** i **Conflicte**.
+- **Vista general**: la satisfacció i els problemes són generals (dia i nit ponderats). Mapa per barris amb vistes **Satisfacció** i **Desigualtat** (diferència de satisfacció entre el col·lectiu més i el menys satisfet; abans en dèiem "conflicte"). A la portada, el mapa gira de fons.
 - **Ajuntament**:
-  - **Situació** per col·lectiu, per sector (tema) i per barri; al barri, el **conflicte principal** entre col·lectius.
-  - **Propostes pendents**: **Simula** repinta el mapa i els indicadors amb la proposta aplicada; tornar-hi a prémer (**✕ Treu simulació**) la treu. **Valida** (canvia la ciutat real) o **Rebutja**. Botó per afegir-ne i **✨ Recomanacions IA**. Es veuen els vots a favor i en contra de la ciutadania.
+  - **Situació** per col·lectiu, per sector (tema) i per barri; al barri, **on és la diferència més gran** entre col·lectius. A la ciutat, KPIs generals (satisfacció, desigualtat, barris en alerta) i cada bloc (col·lectiu, sector, barri) és desplegable.
+  - **Propostes pendents**: **Simula** repinta el mapa i els indicadors amb la proposta aplicada; tornar-hi a prémer (**✕ Treu simulació**) la treu. **Valida** (canvia la ciutat real) o **Rebutja**; a l'historial, **↶ Desfés** torna qualsevol decisió a pendent i la ciutat es recalcula. Sense pressupost. Botó per afegir-ne i **✨ Recomanacions IA**. Es veuen els vots a favor i en contra de la ciutadania.
   - **Queixes** agregades ("20+ persones de Universitat s'han queixat del soroll") amb **🤝 Busca un acord**. Onades en revisió.
 - **Ciutadà · Lleida real** (informació real):
   - **Situació** amb tots els indicadors; clicar un barri els canvia al d'aquell barri.
   - **Propostes** en votació (👍/👎, un vot per proposta). Clicar un barri filtra les d'aquella zona (les de tota la ciutat surten sempre); "← Tota la ciutat" les torna a mostrar totes.
-  - **+ Proposta** i **+ Queixa** obren una finestra amb camps fixos: títol, barri, tema, **abast** (barri, lloc concret o tota la ciutat), dia/nit i descripció. La IA modera i tradueix a mesures.
+  - **+ Proposta** i **+ Queixa** obren una finestra amb camps fixos: títol, barri, tema, **abast** (un barri, un lloc concret o tota la ciutat; amb tota la ciutat no es tria barri), quan (sempre, de dia o de nit) i descripció. Les queixes no tenen abast de ciutat: s'agrupen per barri. La IA modera i tradueix a mesures.
   - Si la proposta s'assembla molt a una d'existent, la IA ho avisa i recomana votar aquella; el ciutadà pot crear-la igualment o cancel·lar.
 - **Ciutadà · Joc** (simulació):
   - En entrar, un missatge recorda que tot és una simulació i no representa necessàriament la realitat.

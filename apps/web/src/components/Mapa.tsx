@@ -113,6 +113,8 @@ export function Mapa(props: {
   zonaSel: ZoneId | null;
   lloc: Lloc | null;
   onZona: (z: ZoneId) => void;
+  /** Mapa decoratiu de fons (portada): sense interacció i girant a poc a poc. */
+  fons?: boolean;
 }) {
   const contenidor = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -130,6 +132,7 @@ export function Mapa(props: {
       pitch: 45,
       bearing: -10,
       maxBounds: LIMITS,
+      interactive: !props.fons,
     };
     let map: MLMap;
     if (AMB_MAPBOX) {
@@ -146,19 +149,32 @@ export function Mapa(props: {
     }
     mapRef.current = map;
     if (import.meta.env.DEV) (window as unknown as { __mapa: MLMap }).__mapa = map;
-    map.addControl(new Lib.NavigationControl({ visualizePitch: true }), "bottom-right");
+    if (!props.fons) map.addControl(new Lib.NavigationControl({ visualizePitch: true }), "bottom-right");
     map.on("style.load", () => {
       const d = darrer.current;
       afegeixCapes(map, geojsonBarris(d.estat, d.zonaSel, d.vista, d.referencia));
     });
     map.once("load", () => {
+      if (props.fons) {
+        // Portada: a prop dels barris i amb molta perspectiva; gir lent i continu.
+        map.jumpTo({ center: LLEIDA_CENTRE, zoom: 14.2, pitch: 62, bearing: -10 });
+        const gira = () => map.easeTo({ bearing: map.getBearing() + 20, duration: 20000, easing: (t) => t });
+        map.on("moveend", gira);
+        gira();
+        return;
+      }
       const punts = ZONES.flatMap((z) => props.estat.zones[z].poligon);
       map.fitBounds(
         [
           [Math.min(...punts.map((p) => p[0])), Math.min(...punts.map((p) => p[1]))],
           [Math.max(...punts.map((p) => p[0])), Math.max(...punts.map((p) => p[1]))],
         ],
-        { padding: { left: 380, right: 10, top: 60, bottom: 10 }, pitch: 45, bearing: -10, duration: 0 },
+        {
+          padding: { left: 380, right: 10, top: 60, bottom: 10 },
+          pitch: 45,
+          bearing: -10,
+          duration: 0,
+        },
       );
     });
     map.on("click", "barris-fons", (e) => {

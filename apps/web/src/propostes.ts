@@ -18,6 +18,8 @@ export interface PropostaPendent {
   origen: "ciutadania" | "ia" | "paeria";
   perque?: string;
   estat: "pendent" | "validada" | "rebutjada";
+  /** Moment de la validació: les validades s'apliquen en aquest ordre. */
+  validadaEn?: number;
   /** Vots de la resta de la ciutadania (simulats en el prototip). */
   vots?: { favor: number; contra: number };
 }
