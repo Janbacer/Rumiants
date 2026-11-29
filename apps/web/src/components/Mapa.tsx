@@ -184,7 +184,8 @@ export function Mapa(props: {
     map.on("mouseenter", "barris-fons", () => (map.getCanvas().style.cursor = "pointer"));
     map.on("mouseleave", "barris-fons", () => (map.getCanvas().style.cursor = ""));
 
-    for (const id of ZONES) {
+    // Al mapa de fons de la portada no hi posem els noms dels barris.
+    for (const id of props.fons ? [] : ZONES) {
       const el = document.createElement("div");
       el.className = "zona-etiqueta";
       el.textContent = props.estat.zones[id].nom;

@@ -1,11 +1,12 @@
 import type { EstatCiutat } from "@mangala/engine";
 import type { ReactNode } from "react";
+import logoPaeria from "../assets/logo-paeria.png";
 import { Mapa } from "./Mapa";
 
-function Opcio(props: { icona: string; titol: string; text: string; onClick: () => void }) {
+function Opcio(props: { icona: ReactNode; titol: string; text: string; onClick: () => void }) {
   return (
     <button onClick={props.onClick} className="targeta-blanca flex w-72 flex-col gap-1.5 p-6 text-left">
-      <span className="text-2xl" aria-hidden>
+      <span className="flex h-14 items-center text-3xl" aria-hidden>
         {props.icona}
       </span>
       <span className="text-base font-extrabold uppercase tracking-wide">{props.titol}</span>
@@ -47,7 +48,7 @@ export function Portada(props: { estat: EstatCiutat; onTria: (rol: "paeria" | "c
       peu={<p className="mt-8 max-w-md text-xs text-white/70">Anònim: no guardem qui ets. Només col·lectius, mai noms.</p>}
     >
       <Opcio
-        icona="🏛️"
+        icona={<img src={logoPaeria} alt="La Paeria · Ajuntament de Lleida" className="h-14 w-auto" />}
         titol="Ajuntament"
         text="Mira la situació per col·lectiu, sector i barri. Simula, valida o rebutja propostes i busca acords amb IA."
         onClick={() => props.onTria("paeria")}
