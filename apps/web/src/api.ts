@@ -17,6 +17,14 @@ export interface RespostaQueixa {
   font: Font;
 }
 
+export interface Recomanacio {
+  titol: string;
+  zonaId: ZoneId;
+  franja: Franja;
+  perque: string;
+  accions: { accioId: string; intensitat: number }[];
+}
+
 export interface Interpretacio {
   moderacio: Moderacio;
   dins_competencia: boolean;
@@ -94,4 +102,6 @@ export const api = {
   media: (informe: InformeSimulacio) => post<Mediacio>("/api/media", informe),
   situacio: (estat: EstatCiutat, alerta: Alerta) => post<SituacioIA>("/api/situacio", { estat, alerta }),
   queixa: (text: string, zonaId?: ZoneId, franja?: Franja) => post<RespostaQueixa>("/api/queixa", { text, zonaId, franja }),
+  recomana: (estat: EstatCiutat, focus?: { zonaId: ZoneId; tema: string; n: number }) =>
+    post<{ recomanacions: Recomanacio[]; font: Font }>("/api/recomana", { estat, focus }),
 };

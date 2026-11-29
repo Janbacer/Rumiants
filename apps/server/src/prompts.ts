@@ -1,6 +1,8 @@
 import {
   ACCIONS,
+  diagnosiGeneral,
   diagnosiZona,
+  temesCiutat,
   type Alerta,
   type EstatCiutat,
   INDICADOR_DEFS,
@@ -98,7 +100,8 @@ Regles:
 - El to ha de ser coherent amb el delta: positiu si guanya, crític si perd, ambivalent si és petit.
 - Fes servir els matisos del perfil: ningú és una caricatura. Una persona que perd pot reconèixer el que té de bo la proposta, i a l'inrevés.
 - Mai estereotips ofensius ni insults. Les crítiques són fermes però respectuoses.
-- "que_canviaria": què demanaria aquesta persona per acceptar-la (o millorar-la), en una frase curta.`;
+- "que_canviaria": què demanaria aquesta persona per acceptar-la (o millorar-la), en una frase curta.
+- No diguis mai cap nom propi (ni el teu ni el d'altres): parla com una persona del col·lectiu.`;
 
 export const SYSTEM_MEDIA = `${BASE}
 
@@ -168,4 +171,37 @@ ${a.lloc ? `Lloc de referència: ${a.lloc.nom}\n` : ""}Col·lectiu més afectat:
 Indicadors (0–100, soroll alt = dolent): ${ind}
 Com hi està cada col·lectiu:
 ${perfils}`;
+}
+
+export const SYSTEM_RECOMANA = `${BASE}
+
+La teva tasca: proposar a la Paeria actuacions concretes a partir de l'estat de la ciutat (o d'un grup de queixes, si te'l donen).
+
+Regles:
+- Proposa exactament 3 actuacions, fetes amb accions del catàleg (1 a 3 accions cadascuna, intensitat 0.5–1.5), cadascuna en un barri concret ("zonaId") i en la franja on més es nota el problema ("franja").
+- Han d'atacar problemes reals de les dades: col·lectius amb satisfacció baixa, conflictes entre col·lectius o el tema de les queixes.
+- Han de ser diferents entre si (no tres variants del mateix). Cap és "la bona": cada una té conseqüències.
+- "perque": una frase que digui quin problema ataca i qui hi pot sortir perdent. Parla de col·lectius (gent gran, joves, comerç...), mai de persones amb nom.
+- "titol": curt (màxim 8 paraules).`;
+
+/** Resum de la ciutat per a la IA: barris pitjor valorats, conflictes i temes. */
+export function descriuCiutat(estat: EstatCiutat, focus?: { zonaId: string; tema: string; n: number }): string {
+  const barris = Object.keys(ZONES_DATA)
+    .map((id) => diagnosiGeneral(estat, id as keyof typeof ZONES_DATA))
+    .sort((a, b) => a.satisfaccio - b.satisfaccio)
+    .map((d) => {
+      const c = d.conflictePrincipal;
+      const pitjor = d.perfils.find((p) => p.presencia >= 0.3);
+      return `- ${d.zonaId} (${ZONES_DATA[d.zonaId].nom}): satisfacció ${d.satisfaccio}, conflicte ${d.conflicte}${
+        c ? `, conflicte principal ${PERFILS_DATA[c.alt].collectiu} vs ${PERFILS_DATA[c.baix].collectiu}${c.tema ? ` per ${INDICADOR_DEFS[c.tema]?.nom}` : ""}` : ""
+      }${pitjor ? `; pitjor: ${PERFILS_DATA[pitjor.perfilId].collectiu} (${pitjor.satisfaccio}) per ${pitjor.preocupacions.slice(0, 2).map((i) => INDICADOR_DEFS[i]?.nom).join(", ") || "res greu"}` : ""}`;
+    })
+    .join("\n");
+  const temes = temesCiutat(estat)
+    .map((t) => `${INDICADOR_DEFS[t.tema]?.nom}: ${t.valor}`)
+    .join(", ");
+  const f = focus
+    ? `\n\nFOCUS: ${focus.n} o més persones de ${ZONES_DATA[focus.zonaId as keyof typeof ZONES_DATA]?.nom ?? focus.zonaId} s'han queixat de ${INDICADOR_DEFS[focus.tema]?.nom.toLowerCase() ?? focus.tema}. Les 3 actuacions han de buscar un acord sobre aquesta queixa en aquest barri.`
+    : "";
+  return `Barris (de pitjor a millor):\n${barris}\n\nTemes a la ciutat (0 malament, 100 bé): ${temes}${f}`;
 }

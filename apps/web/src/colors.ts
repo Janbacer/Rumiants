@@ -35,4 +35,14 @@ export function colorConflicte(v: number): string {
   ]);
 }
 
+/** Comparació amb la realitat: vermell (pitjor) → gris (igual) → verd (millor). */
+export const DELTA_MAX = 4;
+export function colorDelta(d: number): string {
+  return escala((d + DELTA_MAX) / (2 * DELTA_MAX), [
+    [0, [220, 38, 38]],
+    [0.5, [100, 116, 139]],
+    [1, [34, 197, 94]],
+  ]);
+}
+
 export const signe = (v: number) => (v > 0 ? `+${v}` : `${v}`);

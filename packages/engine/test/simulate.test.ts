@@ -346,3 +346,46 @@ describe("participació i transparència", () => {
     expect(r[0]?.tema).toBe("soroll");
   });
 });
+
+describe("vista general", () => {
+  it("la satisfacció d'un barri no depèn de cap botó de dia o nit", async () => {
+    const { diagnosiGeneral } = await import("../src");
+    const d = diagnosiGeneral(estatInicial(), "universitat");
+    expect(d.satisfaccio).toBeGreaterThan(0);
+    expect(d.satisfaccio).toBeLessThan(100);
+  });
+
+  it("a Universitat el conflicte principal és entre els joves i la gent gran pel soroll", async () => {
+    const { diagnosiGeneral } = await import("../src");
+    const c = diagnosiGeneral(estatInicial(), "universitat").conflictePrincipal!;
+    expect(c.alt).toBe("joves");
+    expect(c.baix).toBe("gent_gran");
+    expect(c.tema).toBe("soroll");
+  });
+
+  it("la nota de la ciutat va de 0 a 100 i puja amb una bona proposta", async () => {
+    const { notaCiutat, aplicaPropostes } = await import("../src");
+    const e = estatInicial();
+    const n0 = notaCiutat(e);
+    expect(n0).toBeGreaterThan(0);
+    expect(n0).toBeLessThan(100);
+    const e1 = aplicaPropostes(e, [SITUACIONS[1]!.opcions[2]!]); // llum i mediadors als Camps Elisis
+    expect(notaCiutat(e1)).toBeGreaterThan(n0);
+  });
+
+  it("activar i desactivar propostes al joc és reversible", async () => {
+    const { aplicaPropostes } = await import("../src");
+    const e = estatInicial();
+    const p = SITUACIONS[0]!.opcions[0]!;
+    expect(aplicaPropostes(e, [])).toEqual(e);
+    expect(aplicaPropostes(e, [p])).not.toEqual(e);
+  });
+
+  it("els vots simulats reflecteixen el consens del motor", async () => {
+    const { votsSimulats } = await import("../src");
+    const llum = votsSimulats(estatInicial(), SITUACIONS[1]!.opcions[2]!);
+    const terrasses = votsSimulats(estatInicial(), SITUACIONS[0]!.opcions[0]!);
+    expect(llum.favor).toBeGreaterThan(llum.contra);
+    expect(terrasses.contra).toBeGreaterThan(terrasses.favor);
+  });
+});

@@ -3,7 +3,17 @@ import { ACCIONS, FRANGES, INDICADORS, LLOCS, PERFILS, ZONES, type Alerta, type 
 import { Hono } from "hono";
 import { z } from "zod/v4";
 import { ErrorIA, MODEL, MODEL_RAPID, PROVEIDOR, demanaJSON } from "./llm";
-import { SYSTEM_INTERPRETA, SYSTEM_MEDIA, SYSTEM_QUEIXA, SYSTEM_SITUACIO, SYSTEM_VEUS, descriuAlerta, descriuInforme } from "./prompts";
+import {
+  SYSTEM_INTERPRETA,
+  SYSTEM_MEDIA,
+  SYSTEM_QUEIXA,
+  SYSTEM_RECOMANA,
+  SYSTEM_SITUACIO,
+  SYSTEM_VEUS,
+  descriuAlerta,
+  descriuCiutat,
+  descriuInforme,
+} from "./prompts";
 import { VEUS, generaVeu } from "./veus";
 
 const accioIds = ACCIONS.map((a) => a.id) as [string, ...string[]];
@@ -82,6 +92,18 @@ const SchemaSituacio = z.object({
   ),
 });
 
+const SchemaRecomana = z.object({
+  recomanacions: z.array(
+    z.object({
+      titol: z.string(),
+      zonaId: z.enum(ZONES),
+      franja: z.enum(FRANGES),
+      perque: z.string(),
+      accions: z.array(z.object({ accioId: z.enum(accioIds), intensitat: z.number() })),
+    }),
+  ),
+});
+
 const app = new Hono();
 
 app.onError((err, c) => {
@@ -143,6 +165,19 @@ app.post("/api/queixa", async (c) => {
     system: SYSTEM_QUEIXA,
     user: `Queixa: """${body.text}"""${pistes ? `\nPistes: ${pistes}` : ""}`,
     rapid: true,
+  });
+  return c.json({ ...data, font });
+});
+
+/** Estat de la ciutat (o un grup de queixes) → 3 recomanacions d'actuació per a la Paeria. */
+app.post("/api/recomana", async (c) => {
+  const body = (await c.req.json()) as { estat: EstatCiutat; focus?: { zonaId: string; tema: string; n: number } };
+  const { data, font } = await demanaJSON({
+    nom: "recomana",
+    schema: SchemaRecomana,
+    system: SYSTEM_RECOMANA,
+    user: descriuCiutat(body.estat, body.focus),
+    effort: "medium",
   });
   return c.json({ ...data, font });
 });

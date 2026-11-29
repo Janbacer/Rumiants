@@ -1,48 +1,99 @@
 import {
+  LLOCS,
   estatInicial,
   registraQueixa,
   resolRevisio,
+  simula,
+  votsSimulats,
   type EstatCiutat,
-  type InformeSimulacio,
+  type Proposta,
   type Queixa,
 } from "@mangala/engine";
 import { useState } from "react";
-import { novaProposta, propostesExemple, tancaConsulta, type PropostaFormal } from "./consulta";
-import { Participa, type PerfilCiutada } from "./components/Participa";
-import { MenuCiutada, Portada, type Pantalla } from "./components/Portada";
-import { Simulador } from "./components/Simulador";
-import { Valorar } from "./components/Valorar";
+import { Portada } from "./components/Portada";
+import { Vista, type PropostaPendent, type Rol } from "./components/Vista";
 
 /**
- * Navegació i estat compartit.
+ * Navegació i estat compartit entre els dos rols.
  *
- * - `real`: la ciutat real. Només la canvia la Paeria (decisions i propostes aprovades).
- * - `joc`: la còpia del ciutadà que juga. Comença igual que la real i no la toca.
- * - `propostes`: les propostes formals de la ciutadania i la seva consulta.
+ * - `real`: la ciutat real. Només la canvia l'Ajuntament quan valida una proposta.
+ * - `propostes`: totes les propostes (de la ciutadania, de la IA o de la Paeria).
+ * - `actives`: les que el jugador té activades a la seva partida (la seva ciutat = real + actives).
+ * - `queixes`: comentaris de la ciutadania, ja moderats.
  *
  * En el prototip tot viu en memòria del navegador: si recarregues, es torna a començar.
  */
+let comptador = 0;
+const nouId = () => `p${++comptador}`;
+
+function propostesExemple(estat: EstatCiutat): PropostaPendent[] {
+  const llista: Proposta[] = [
+    {
+      titol: "Il·luminar el camí dels Camps Elisis",
+      zonaId: "cappont",
+      franja: "nit",
+      lloc: LLOCS.camps_elisis,
+      accions: [{ accioId: "il_luminacio", intensitat: 1 }],
+      proposant: "ciutadania",
+    },
+    {
+      titol: "Mercat de food trucks els dissabtes a Sant Joan",
+      zonaId: "centre_historic",
+      franja: "dia",
+      lloc: LLOCS.sant_joan,
+      accions: [{ accioId: "mercat_food_trucks", intensitat: 1 }],
+      proposant: "ciutadania",
+    },
+    {
+      titol: "Tancar les terrasses de Ricard Vinyes a les 23h",
+      zonaId: "universitat",
+      franja: "nit",
+      lloc: LLOCS.ricard_vinyes,
+      accions: [{ accioId: "limitar_horari_terrasses", intensitat: 1 }],
+      proposant: "ciutadania",
+    },
+  ];
+  return llista.map((p) => ({ id: nouId(), proposta: p, origen: "ciutadania", estat: "pendent", vots: votsSimulats(estat, p) }));
+}
+
 export default function App() {
-  const [pantalla, setPantalla] = useState<Pantalla>("portada");
-  const [inicialReal, setInicialReal] = useState<EstatCiutat>(estatInicial);
-  const [real, setReal] = useState<EstatCiutat>(inicialReal);
-  const [inicialJoc, setInicialJoc] = useState<EstatCiutat>(inicialReal);
-  const [joc, setJoc] = useState<EstatCiutat>(inicialReal);
-  const [propostes, setPropostes] = useState<PropostaFormal[]>(propostesExemple);
+  const [rol, setRol] = useState<Rol | null>(null);
+  const [real, setReal] = useState<EstatCiutat>(estatInicial);
+  const [propostes, setPropostes] = useState<PropostaPendent[]>(() => propostesExemple(estatInicial()));
+  const [actives, setActives] = useState<string[]>([]);
   const [queixes, setQueixes] = useState<Queixa[]>([]);
-  const [perfil, setPerfil] = useState<PerfilCiutada | null>(null);
-  /** Identificador anònim d'aquesta persona (en la versió real vindria de l'idCAT, xifrat). */
+  /** Identificador anònim d'aquesta persona: només serveix per a "una persona, una veu". */
   const [autor] = useState(() => `anon-${Math.random().toString(36).slice(2, 8)}`);
 
-  /** Queixa moderada → regles de participació del motor (una veu per persona, onades). */
-  function afegeixQueixa(nova: Omit<Queixa, "estat">): Queixa {
-    const r = registraQueixa(real, queixes, nova);
-    setReal(r.estat);
-    setQueixes((qs) => [r.queixa, ...qs]);
-    return r.queixa;
+  function afegeix(p: Omit<PropostaPendent, "id" | "estat">): string {
+    const id = nouId();
+    const vots = p.origen === "ciutadania" ? votsSimulats(real, p.proposta) : undefined;
+    setPropostes((ps) => [{ ...p, id, estat: "pendent", vots }, ...ps]);
+    return id;
   }
 
-  /** Revisa un grup de queixes d'una onada d'un sol cop (cada una aplica sobre l'estat anterior). */
+  function valida(id: string) {
+    const p = propostes.find((x) => x.id === id);
+    if (!p || p.estat !== "pendent") return;
+    setReal((e) => simula(e, p.proposta).estat);
+    setPropostes((ps) => ps.map((x) => (x.id === id ? { ...x, estat: "validada" } : x)));
+    // Si ja és a la ciutat real, deixa de tenir sentit com a proposta activable al joc.
+    setActives((a) => a.filter((x) => x !== id));
+  }
+
+  const rebutja = (id: string) =>
+    setPropostes((ps) => ps.map((x) => (x.id === id ? { ...x, estat: "rebutjada" } : x)));
+
+  const commuta = (id: string) => setActives((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
+
+  function comentari(q: Omit<Queixa, "estat" | "id" | "autor" | "moment">): Queixa["estat"] {
+    const r = registraQueixa(real, queixes, { ...q, id: `q${Date.now()}`, autor, moment: Date.now() });
+    setReal(r.estat);
+    setQueixes((qs) => [r.queixa, ...qs]);
+    return r.queixa.estat;
+  }
+
+  /** Revisa un grup de queixes d'una onada d'un sol cop (cada una sobre l'estat anterior). */
   function revisaQueixes(ids: string[], valida: boolean) {
     let e = real;
     const noves = new Map<string, Queixa>();
@@ -57,7 +108,7 @@ export default function App() {
     setQueixes((qs) => qs.map((x) => noves.get(x.id) ?? x));
   }
 
-  /** Per a la demo: arriben moltes queixes iguals de comptes nous en pocs minuts. */
+  /** Per a la demo: moltes queixes iguals de comptes nous en pocs minuts. */
   function simulaOnada() {
     let e = real;
     let qs = queixes;
@@ -79,110 +130,24 @@ export default function App() {
     setQueixes(qs);
   }
 
-  function entra(p: Pantalla) {
-    if (p === "joc") {
-      // Cada partida comença amb la ciutat real tal com està ara.
-      const copia = structuredClone(real);
-      setInicialJoc(copia);
-      setJoc(copia);
-    }
-    setPantalla(p);
-  }
+  if (!rol) return <Portada onTria={setRol} />;
 
-  const presenta = (informe: InformeSimulacio) => setPropostes((ps) => [novaProposta(informe), ...ps]);
-
-  function resol(id: string, aprovada: boolean) {
-    setPropostes((ps) => ps.map((p) => (p.id === id ? { ...p, estat: aprovada ? "aprovada" : "rebutjada" } : p)));
-  }
-
-  const tancaConsultes = () => setPropostes((ps) => ps.map((p) => tancaConsulta(p, real)));
-
-  function vota(id: string, vot: "favor" | "contra") {
-    setPropostes((ps) => ps.map((p) => (p.id === id && !p.votUsuari ? { ...p, votUsuari: vot } : p)));
-  }
-
-  const surtCiutada = () => setPantalla("menu-ciutada");
-
-  if (pantalla === "portada") return <Portada onTria={entra} />;
-  if (pantalla === "menu-ciutada")
-    return <MenuCiutada onTria={entra} enConsulta={propostes.filter((p) => p.estat === "consulta").length} />;
-  if (pantalla === "valorar") return <Valorar propostes={propostes} onVota={vota} onTorna={surtCiutada} />;
-  if (pantalla === "participa")
-    return (
-      <Participa
-        estat={real}
-        perfil={perfil}
-        queixes={queixes}
-        autor={autor}
-        onPerfil={setPerfil}
-        onQueixa={afegeixQueixa}
-        onTorna={surtCiutada}
-      />
-    );
-
-  if (pantalla === "paeria")
-    return (
-      <Simulador
-        key="paeria"
-        rol="paeria"
-        estat={real}
-        setEstat={setReal}
-        inicial={inicialReal}
-        propostes={propostes}
-        onPresenta={presenta}
-        onResol={resol}
-        onTancaConsultes={tancaConsultes}
-        queixes={queixes}
-        onRevisaQueixes={revisaQueixes}
-        onSimulaOnada={simulaOnada}
-        onReinicia={() => {
-          const e = estatInicial();
-          setInicialReal(e);
-          setReal(e);
-          setPropostes(propostesExemple());
-        }}
-        onSurt={() => setPantalla("portada")}
-      />
-    );
-
-  if (pantalla === "joc")
-    return (
-      <Simulador
-        key="joc"
-        rol="joc"
-        estat={joc}
-        setEstat={setJoc}
-        inicial={inicialJoc}
-        estatReal={real}
-        propostes={propostes}
-        onPresenta={presenta}
-        onResol={resol}
-        onTancaConsultes={tancaConsultes}
-        queixes={queixes}
-        onRevisaQueixes={revisaQueixes}
-        onSimulaOnada={simulaOnada}
-        onReinicia={() => entra("joc")}
-        onSurt={surtCiutada}
-      />
-    );
-
-  // Proposta formal: es calcula sobre la ciutat real, però no la canvia.
   return (
-    <Simulador
-      key="proposta"
-      rol="ciutada"
-      estat={real}
-      setEstat={() => {}}
-      inicial={inicialReal}
+    <Vista
+      key={rol}
+      rol={rol}
+      real={real}
       propostes={propostes}
-      onPresenta={presenta}
-      onResol={resol}
-      onTancaConsultes={tancaConsultes}
       queixes={queixes}
+      actives={actives}
+      onAfegeix={afegeix}
+      onValida={valida}
+      onRebutja={rebutja}
+      onCommuta={commuta}
+      onComentari={comentari}
       onRevisaQueixes={revisaQueixes}
       onSimulaOnada={simulaOnada}
-      onReinicia={() => {}}
-      onSurt={surtCiutada}
+      onSurt={() => setRol(null)}
     />
   );
 }

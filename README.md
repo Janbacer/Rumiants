@@ -9,14 +9,18 @@ Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mec�
 
 ## Pantalles
 
-- **Portada**: entres com a **Paeria** o com a **ciutadà** (en la versió real, amb DNI o idCAT; dins del sistema, anònim).
-- **Paeria** (ciutat real): alertes, situacions, pressupost de mandat, i **propostes ciutadanes** amb el resultat de la consulta per aprovar-les o rebutjar-les. Historial.
-- **Ciutadà**:
-  - **Juga a governar Lleida**: una còpia de la ciutat real; botó **Realitat** per comparar.
-  - **Presenta una proposta**: la IA la interpreta, el motor en calcula l'impacte i, amb un 60% de suport i ≤150 k€, va a **consulta**.
-  - **Vota propostes**: 👍/👎 durant 2 setmanes, amb els **resultats ocults** fins que es tanca. L'autor no es mostra mai.
-
-  - **Explica què et preocupa**: onboarding curt (barri, dia o nit, com fas servir l'espai; res sensible) i una queixa en text lliure que la IA modera i classifica.
+- **Portada**: dos rols, **Ajuntament** i **Jugador** (sense registre per a la presentació).
+- **Vista general**: la satisfacció i els problemes són generals (dia i nit ponderats); no canvien amb cap botó. Mapa per barris amb vistes **Satisfacció** i **Conflicte**.
+- **Ajuntament**:
+  - **Situació** per col·lectiu, per sector (tema) i per barri; al barri, el **conflicte principal** entre col·lectius.
+  - **Propostes pendents**: Simula (el mapa es repinta amb la proposta aplicada), Valida (canvia la ciutat real) o Rebutja. Botó per afegir-ne i **✨ Recomanacions IA** basades en la satisfacció i els conflictes. Les de la ciutadania porten els vots de la consulta (es donen per fets).
+  - **Queixes** agregades ("20+ persones de Universitat s'han queixat del soroll") amb **🤝 Busca un acord**: la IA proposa actuacions per a aquella queixa. Onades en revisió.
+- **Jugador**:
+  - Propostes de la ciutadania amb **on/off** per construir la teva Lleida; botó per afegir-ne. Sense recomanacions ni queixes.
+  - **Nota de convivència** (0–100: 60% satisfacció mitjana + 40% equitat) comparada amb la real. Sense pressupost.
+  - **La meva partida / Comparació / Realitat**: la comparació pinta cada barri de verd (millor) o vermell (pitjor) i mostra les diferències.
+  - **Escriu**: comentari (queixa) o proposta (solució) en text; la IA ho revisa i ho classifica.
+- Mai es mostren noms de persones: només col·lectius.
 
 ### Transparència: en les conclusions, no en les persones
 
@@ -25,7 +29,7 @@ Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mec�
 - **Una persona, una veu**: cada persona compta una vegada per barri, franja i tema. Una queixa mou l'indicador només 1 punt.
 - **Onades**: 5 o més queixes iguals en 10 minuts queden en revisió i no compten fins que la Paeria les valida.
 - **Mínim de respostes**: a la ciutadania, un col·lectiu amb menys de 10 respostes en un barri surt com a "dades insuficients".
-- **Consultes amb resultats ocults** i propostes sense autor visible ("Un veí o veïna · barri").
+- Propostes sense autor visible; queixes només agregades a partir de 10 persones.
 - Regles al motor: `packages/engine/src/participacio.ts` (amb tests).
 
 Disseny de pantalles basat en el prototip de l'Emma (`lleida-3d.html`, que queda com a referència).
