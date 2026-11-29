@@ -120,3 +120,59 @@ export async function generaVeu(perfilId: ProfileId, text: string): Promise<{ au
   await writeFile(fitxer, audio);
   return { audio, font: "ia" };
 }
+
+/**
+ * Veu → text amb ElevenLabs Speech-to-Text (Scribe): la ciutadania pot dictar la proposta
+ * o la queixa en lloc d'escriure-la. L'àudio no es desa enlloc.
+ */
+export async function transcriu(audio: ArrayBuffer, tipus: string): Promise<string> {
+  const clauApi = process.env.ELEVENLABS_API_KEY;
+  if (!clauApi) throw new ErrorIA("Falta la clau d'ElevenLabs: posa ELEVENLABS_API_KEY al fitxer .env i reinicia el servidor");
+  const model = process.env.ELEVENLABS_STT_MODEL || "scribe_v2";
+  const envia = (model_id: string) => {
+    const form = new FormData();
+    form.append("model_id", model_id);
+    form.append("language_code", "cat");
+    form.append("tag_audio_events", "false");
+    form.append("file", new Blob([audio], { type: tipus || "audio/webm" }), "dictat.webm");
+    return enCua(() =>
+      fetch("https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", headers: { "xi-api-key": clauApi }, body: form }),
+    );
+  };
+  let r = await envia(model);
+  if (!r.ok && model !== "scribe_v1") r = await envia("scribe_v1");
+  if (r.status === 401) {
+    throw new ErrorIA("La clau d'ElevenLabs no té el permís de Speech to Text. Activa'l a elevenlabs.io → Developers → API Keys.");
+  }
+  if (!r.ok) throw new ErrorIA(`ElevenLabs STT ${r.status}: ${(await r.text().catch(() => "")).slice(0, 200)}`);
+  const d = (await r.json()) as { text?: string };
+  return (d.text ?? "").trim();
+}
+
+/** Narradora de l'app: llegeix en veu alta les propostes (accessibilitat). */
+const VEU_NARRADORA = process.env.VEU_NARRADORA || "Xb7hH8MSUJpSbSDYk0k2";
+
+export async function llegeix(text: string): Promise<{ audio: Buffer; font: "ia" | "cache" }> {
+  const clau = createHash("sha256").update(`narradora\n${VEU_NARRADORA}\n${MODEL_VEU}\n${text}`).digest("hex").slice(0, 16);
+  const fitxer = join(DIR_AUDIO, `narradora-${clau}.mp3`);
+  try {
+    return { audio: await readFile(fitxer), font: "cache" };
+  } catch {
+    // no hi és
+  }
+  const clauApi = process.env.ELEVENLABS_API_KEY;
+  if (process.env.DEMO_OFFLINE === "1") throw new ErrorIA("Mode offline i no hi ha àudio desat");
+  if (!clauApi) throw new ErrorIA("Falta la clau d'ElevenLabs: posa ELEVENLABS_API_KEY al fitxer .env i reinicia el servidor");
+  const r = await enCua(() =>
+    fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VEU_NARRADORA}?output_format=mp3_44100_128`, {
+      method: "POST",
+      headers: { "xi-api-key": clauApi, "content-type": "application/json" },
+      body: JSON.stringify({ text, model_id: MODEL_VEU }),
+    }),
+  );
+  if (!r.ok) throw new ErrorIA(`ElevenLabs ${r.status}: ${(await r.text().catch(() => "")).slice(0, 200)}`);
+  const audio = Buffer.from(await r.arrayBuffer());
+  await mkdir(DIR_AUDIO, { recursive: true });
+  await writeFile(fitxer, audio);
+  return { audio, font: "ia" };
+}

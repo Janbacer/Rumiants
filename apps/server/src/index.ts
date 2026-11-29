@@ -21,7 +21,7 @@ import {
   descriuCiutat,
   descriuInforme,
 } from "./prompts";
-import { VEUS, generaVeu } from "./veus";
+import { VEUS, generaVeu, llegeix, transcriu } from "./veus";
 import * as registre from "./registre";
 import { buscaAcord } from "./mediadora";
 import { SOLANA_ACTIU, ancora } from "./solana";
@@ -143,6 +143,22 @@ app.post("/api/veu", async (c) => {
     "x-font": font,
     "x-veu": encodeURIComponent(VEUS[body.perfilId].nom),
   });
+});
+
+/** Text → veu de la narradora (ElevenLabs): escoltar una proposta. */
+app.post("/api/llegeix", async (c) => {
+  const body = z.object({ text: z.string().min(1).max(500) }).parse(await c.req.json());
+  const { audio, font } = await llegeix(body.text);
+  return c.body(new Uint8Array(audio), 200, { "content-type": "audio/mpeg", "x-font": font });
+});
+
+/** Veu → text (ElevenLabs Scribe): dictar propostes i queixes. Màxim ~2 min d'àudio. */
+app.post("/api/transcriu", async (c) => {
+  const audio = await c.req.arrayBuffer();
+  if (audio.byteLength < 1000) return c.json({ error: "No s'ha sentit res. Torna-ho a provar." }, 400);
+  if (audio.byteLength > 5_000_000) return c.json({ error: "L'àudio és massa llarg." }, 413);
+  const text = await transcriu(audio, c.req.header("content-type") ?? "audio/webm");
+  return c.json({ text });
 });
 
 /** Text lliure → proposta en accions del motor. */

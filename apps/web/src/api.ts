@@ -102,6 +102,19 @@ export const api = {
   media: (informe: InformeSimulacio) => post<Mediacio>("/api/media", informe),
   situacio: (estat: EstatCiutat, alerta: Alerta) => post<SituacioIA>("/api/situacio", { estat, alerta }),
   queixa: (text: string, zonaId?: ZoneId, franja?: Franja) => post<RespostaQueixa>("/api/queixa", { text, zonaId, franja }),
+  /** ElevenLabs: la narradora llegeix un text (torna una URL d'àudio). */
+  llegeix: async (text: string) => {
+    const r = await fetch("/api/llegeix", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+    if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `Error ${r.status}`);
+    return URL.createObjectURL(await r.blob());
+  },
+  /** ElevenLabs Scribe: àudio dictat → text. */
+  transcriu: async (audio: Blob) => {
+    const r = await fetch("/api/transcriu", { method: "POST", headers: { "content-type": audio.type || "audio/webm" }, body: audio });
+    const d = (await r.json().catch(() => ({}))) as { text?: string; error?: string };
+    if (!r.ok) throw new Error(d.error ?? `Error ${r.status}`);
+    return d.text ?? "";
+  },
   /** Verificació anònima: torna una empremta, mai el número. */
   entra: (
     cos: { metode: "sms"; telefon: string; codi?: string } | { metode: "idcat" } | { metode: "auth0"; token: string },

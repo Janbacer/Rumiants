@@ -11,7 +11,7 @@ import {
   type Queixa,
   type ZoneId,
 } from "@mangala/engine";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, type Moderacio } from "../api";
 import { Finestra } from "./Marc";
 import { MAPBOX_TOKEN } from "./Mapa";
@@ -80,6 +80,42 @@ export function Formulari(props: {
   const [error, setError] = useState<string | null>(null);
   const [fet, setFet] = useState<string | null>(null);
   const [semblant, setSemblant] = useState<{ id: string; motiu: string; proposta: Proposta } | null>(null);
+
+  // Dictat amb ElevenLabs (Scribe): grava, transcriu i afegeix el text al camp.
+  const [gravant, setGravant] = useState(false);
+  const [transcrivint, setTranscrivint] = useState(false);
+  const gravadora = useRef<MediaRecorder | null>(null);
+  async function commutaDictat() {
+    if (gravant) {
+      gravadora.current?.stop();
+      return;
+    }
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const trossos: Blob[] = [];
+      rec.ondataavailable = (e) => e.data.size && trossos.push(e.data);
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setGravant(false);
+        setTranscrivint(true);
+        try {
+          const dictat = await api.transcriu(new Blob(trossos, { type: rec.mimeType || "audio/webm" }));
+          if (dictat) setText((t) => (t.trim() ? `${t.trim()} ${dictat}` : dictat));
+        } catch (e) {
+          setError((e as Error).message);
+        } finally {
+          setTranscrivint(false);
+        }
+      };
+      gravadora.current = rec;
+      rec.start();
+      setGravant(true);
+    } catch {
+      setError("No es pot fer servir el micròfon en aquest navegador.");
+    }
+  }
 
   const context = () =>
     [
@@ -283,7 +319,19 @@ export function Formulari(props: {
         </div>
       </div>
       <label className="block space-y-1 text-[13px]">
-        <span className="text-slate-300">{esProposta ? "Què proposes?" : "Què passa?"}</span>
+        <span className="flex items-center justify-between text-slate-300">
+          {esProposta ? "Què proposes?" : "Què passa?"}
+          <button
+            type="button"
+            onClick={() => void commutaDictat()}
+            disabled={transcrivint}
+            className={`rounded-full px-3 py-1 text-[12px] font-bold transition ${
+              gravant ? "anim-respira bg-rose-600 text-white" : "bg-white/10 text-slate-200 hover:bg-white/20"
+            }`}
+          >
+            {transcrivint ? "Transcrivint…" : gravant ? "⏹ Atura i transcriu" : "🎙️ Dicta-ho"}
+          </button>
+        </span>
         <textarea
           id="f-text"
           value={text}
