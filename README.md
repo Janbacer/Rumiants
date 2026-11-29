@@ -7,6 +7,17 @@ Repte de la Paeria (Ajuntament de Lleida): una experiència interactiva amb mec�
 1. **Decideix (ets la Paeria):** conflictes reals de Lleida amb tres opcions. La decisió s'aplica a la ciutat.
 2. **Proposa (ets un ciutadà, una entitat o una empresa):** escrius una idea, la IA la interpreta, el motor en calcula l'impacte, els veïns hi reaccionen amb veu pròpia i una mediadora proposa ajustos. No la pots aprovar: només la pots **presentar a la Paeria** quan té com a mínim un 60% de suport del veïnat i costa 150 k€ o menys (`avaluaPresentacio` al motor).
 
+## Pantalles
+
+- **Portada**: entres com a **Paeria** o com a **ciutadà** (en la versió real, amb DNI o idCAT; dins del sistema, anònim).
+- **Paeria** (ciutat real): alertes, situacions, pressupost de mandat, i **propostes ciutadanes** amb el resultat de la consulta per aprovar-les o rebutjar-les. Historial.
+- **Ciutadà**:
+  - **Juga a governar Lleida**: una còpia de la ciutat real; botó **Realitat** per comparar.
+  - **Presenta una proposta**: la IA la interpreta, el motor en calcula l'impacte i, amb un 60% de suport i ≤150 k€, va a **consulta**.
+  - **Vota propostes**: 👍/👎 durant 2 setmanes, amb els **resultats ocults** fins que es tanca. L'autor no es mostra mai.
+
+Disseny de pantalles basat en el prototip de l'Emma (`lleida-3d.html`, que queda com a referència).
+
 ## Arrencar
 
 ```bash
