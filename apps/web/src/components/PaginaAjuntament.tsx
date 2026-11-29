@@ -179,8 +179,9 @@ export function PaginaAjuntament(props: {
     >
       {avis && (
         <button
+          key={avis}
           onClick={() => setAvis(null)}
-          className="w-full rounded-lg border border-emerald-400/40 bg-emerald-500/10 p-2.5 text-left text-[13px] text-emerald-200"
+          className="anim-amunt w-full rounded-lg border border-emerald-400/40 bg-emerald-500/10 p-2.5 text-left text-[13px] text-emerald-200"
         >
           {avis}
         </button>

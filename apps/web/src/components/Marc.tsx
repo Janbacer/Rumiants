@@ -36,7 +36,7 @@ export function Marc(props: {
     <div className="relative h-full w-full overflow-hidden">
       <Mapa estat={props.estat} vista={vista} zonaSel={props.zonaSel} lloc={props.lloc} onZona={props.onZona} />
 
-      <header className="pointer-events-none absolute left-[376px] top-4 flex gap-2">
+      <header className="anim-fos pointer-events-none absolute left-[376px] top-4 flex gap-2">
         <div className="interruptor pointer-events-auto">
           {(
             [
@@ -71,7 +71,7 @@ export function Marc(props: {
         </div>
       </div>
 
-      <aside className="panell absolute bottom-0 left-0 top-0 flex w-[360px] flex-col overflow-hidden border-y-0 border-l-0">
+      <aside className="panell anim-esq absolute bottom-0 left-0 top-0 flex w-[360px] flex-col overflow-hidden border-y-0 border-l-0">
         <div className={`cap-panell ${props.colorCap}`}>
           <div className="grid h-10 w-12 shrink-0 place-items-center rounded-lg bg-white/95 shadow">
             <Logo className="h-7 w-auto" />
@@ -98,11 +98,13 @@ export function Marc(props: {
             ))}
           </div>
         )}
-        <div className="flex-1 space-y-3 overflow-y-auto px-[18px] py-4">{props.children}</div>
+        <div key={props.pestanya} className="anim-fos flex-1 space-y-3 overflow-y-auto px-[18px] py-4">
+          {props.children}
+        </div>
       </aside>
 
       {props.dreta && (
-        <aside className="panell absolute bottom-0 right-0 top-0 flex w-[420px] flex-col overflow-hidden border-y-0 border-r-0">
+        <aside className="panell anim-dreta absolute bottom-0 right-0 top-0 flex w-[420px] flex-col overflow-hidden border-y-0 border-r-0">
           {props.dreta}
         </aside>
       )}
@@ -130,8 +132,8 @@ export function Commutador(props: { actiu: boolean; etiqueta: string; onClick: (
 /** Finestra emergent centrada. */
 export function Finestra(props: { titol: string; onTanca?: () => void; children: ReactNode; ample?: boolean }) {
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className={`panell max-h-full w-full overflow-hidden rounded-2xl ${props.ample ? "max-w-xl" : "max-w-md"} flex flex-col`}>
+    <div className="anim-fos absolute inset-0 z-30 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+      <div className={`panell anim-modal max-h-full w-full overflow-hidden rounded-2xl ${props.ample ? "max-w-xl" : "max-w-md"} flex flex-col`}>
         <div className="cap-panell">
           <h2>{props.titol}</h2>
           {props.onTanca && (

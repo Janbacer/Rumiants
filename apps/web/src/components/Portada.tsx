@@ -52,14 +52,20 @@ export function Pantalla(props: { estat: EstatCiutat; titol: string; text: strin
       {/* Vel vermell: deixa veure el mapa però manté el text llegible. */}
       <div className="vel-portada pointer-events-none absolute inset-0" aria-hidden />
       <div className="relative flex h-full flex-col items-center justify-center overflow-y-auto p-6 text-center">
-        <div className="mb-4 rounded-2xl bg-white/95 px-4 py-2.5 shadow-xl">
+        <div className="anim-amunt mb-4 rounded-2xl bg-white/95 px-4 py-2.5 shadow-xl">
           <Logo className="h-16 w-auto" />
         </div>
-        <span className="insignia-blanca mb-4">HackEPS 2026 · Lleida</span>
-        <h1 className="mb-3 text-4xl font-extrabold tracking-tight drop-shadow-lg sm:text-6xl">{props.titol}</h1>
-        <p className="mb-9 max-w-xl text-base leading-relaxed text-white/95 drop-shadow sm:text-lg">{props.text}</p>
-        <div className="flex flex-wrap justify-center gap-5">{props.children}</div>
-        {props.peu}
+        <span className="insignia-blanca anim-amunt mb-4" style={{ animationDelay: "80ms" }}>
+          HackEPS 2026 · Lleida
+        </span>
+        <h1 className="anim-amunt mb-3 text-4xl font-extrabold tracking-tight drop-shadow-lg sm:text-6xl" style={{ animationDelay: "160ms" }}>{props.titol}</h1>
+        <p className="anim-amunt mb-9 max-w-xl text-base leading-relaxed text-white/95 drop-shadow sm:text-lg" style={{ animationDelay: "240ms" }}>{props.text}</p>
+        <div className="anim-amunt flex flex-wrap justify-center gap-5" style={{ animationDelay: "340ms" }}>
+          {props.children}
+        </div>
+        <div className="anim-fos" style={{ animationDelay: "600ms" }}>
+          {props.peu}
+        </div>
       </div>
     </div>
   );

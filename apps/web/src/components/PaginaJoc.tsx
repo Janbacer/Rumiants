@@ -1,5 +1,6 @@
 import { ZONES_DATA, aplicaPropostes, notaCiutat, type EstatCiutat, type Lloc, type ZoneId } from "@mangala/engine";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNumeroAnimat } from "../anim";
 import { signe } from "../colors";
 import { onEs, type PropostaJoc } from "../propostes";
 import { Formulari } from "./Formulari";
@@ -35,6 +36,15 @@ export function PaginaJoc(props: {
   const nota = notaCiutat(estat);
   const notaInicial = notaCiutat(props.inicial);
   const dNota = Math.round((nota - notaInicial) * 10) / 10;
+  const notaMostrada = useNumeroAnimat(nota, 900);
+  // Quan la nota canvia, surt un "+0,4" que flota cap amunt.
+  const notaAnterior = useRef(nota);
+  const [flota, setFlota] = useState<{ k: number; d: number } | null>(null);
+  useEffect(() => {
+    const d = Math.round((nota - notaAnterior.current) * 10) / 10;
+    notaAnterior.current = nota;
+    if (Math.abs(d) >= 0.1) setFlota({ k: Date.now(), d });
+  }, [nota]);
 
   function selecciona(z: ZoneId | null) {
     setZonaSel(z);
@@ -56,11 +66,18 @@ export function PaginaJoc(props: {
         <div className="flex items-center justify-between border-b border-white/10 bg-white/5 px-[18px] py-2.5">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Nota de convivència</div>
-            <div className="text-2xl font-black tabular-nums text-green-400">{nota.toFixed(1)}</div>
+            <div className="relative text-2xl font-black tabular-nums text-green-400">
+              {notaMostrada.toFixed(1)}
+              {flota && (
+                <span key={flota.k} className={`delta-flota ${flota.d > 0 ? "text-green-300" : "text-red-300"}`} style={{ left: "62px", right: "auto" }}>
+                  {signe(flota.d)}
+                </span>
+              )}
+            </div>
           </div>
           <div className="text-right text-xs text-slate-400">
             En començar: <b className="text-slate-200">{notaInicial.toFixed(1)}</b>
-            <div className={`text-base font-black ${dNota > 0 ? "text-green-400" : dNota < 0 ? "text-red-400" : "text-slate-300"}`}>
+            <div key={dNota} className={`anim-pop text-base font-black ${dNota > 0 ? "text-green-400" : dNota < 0 ? "text-red-400" : "text-slate-300"}`}>
               {signe(dNota)}
             </div>
           </div>

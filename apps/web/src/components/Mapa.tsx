@@ -2,6 +2,7 @@ import { LLEIDA_CENTRE, ZONES, diagnosiGeneral, type EstatCiutat, type Lloc, typ
 import mapboxgl from "mapbox-gl";
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
+import { menysMoviment, surt } from "../anim";
 import { colorConflicte, colorDelta, colorSatisfaccio } from "../colors";
 
 /**
@@ -54,6 +55,14 @@ function geojsonBarris(
     })),
   };
 }
+
+type RGB = [number, number, number];
+const llegeixRGB = (c: string): RGB | null => {
+  const m = c.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+};
+const barreja = (a: RGB, b: RGB, k: number) =>
+  `rgb(${a.map((v, i) => Math.round(v + (b[i]! - v) * k)).join(", ")})`;
 
 function afegeixCapes(map: MLMap, dades: GeoJSON.FeatureCollection) {
   const slot = AMB_MAPBOX ? { slot: "middle" } : {};
@@ -210,9 +219,55 @@ export function Mapa(props: {
   }, []);
 
   // Repinta quan canvia la ciutat, la vista, la referència o la selecció (p. ex. en simular).
+  // Els colors passen suaument de l'anterior al nou, i els barris que canvien fan un pols.
+  const colorsAnteriors = useRef<Record<string, RGB>>({});
+  const vistaAnterior = useRef(props.vista);
   useEffect(() => {
+    // Canviar de capa (satisfacció ↔ desigualtat) fa la transició de color, però sense pols.
+    const nomesVista = vistaAnterior.current !== props.vista;
+    vistaAnterior.current = props.vista;
     const src = mapRef.current?.getSource("barris") as GeoJSONSource | undefined;
-    src?.setData(geojsonBarris(props.estat, props.zonaSel, props.vista, props.referencia));
+    const nou = geojsonBarris(props.estat, props.zonaSel, props.vista, props.referencia);
+    const desti: Record<string, RGB> = {};
+    for (const f of nou.features) {
+      const c = llegeixRGB(f.properties!.color as string);
+      if (c) desti[f.properties!.id as string] = c;
+    }
+    const origen = colorsAnteriors.current;
+    colorsAnteriors.current = desti;
+    if (!src) return;
+    const canviats = Object.keys(desti).filter(
+      (id) => origen[id] && desti[id]!.some((v, i) => Math.abs(v - origen[id]![i]!) > 8),
+    );
+    if (!canviats.length || menysMoviment()) {
+      src.setData(nou);
+      return;
+    }
+    for (const id of nomesVista ? [] : canviats) {
+      const el = etiquetes.current[id];
+      if (!el) continue;
+      el.classList.remove("canviat");
+      void el.offsetWidth; // reinicia l'animació
+      el.classList.add("canviat");
+      setTimeout(() => el.classList.remove("canviat"), 2300);
+    }
+    const t0 = performance.now();
+    let id = 0;
+    const pas = (t: number) => {
+      const k = surt(Math.min(1, (t - t0) / 900));
+      src.setData({
+        ...nou,
+        features: nou.features.map((f) => {
+          const zid = f.properties!.id as string;
+          const a = origen[zid];
+          const b = desti[zid];
+          return a && b ? { ...f, properties: { ...f.properties, color: barreja(a, b, k) } } : f;
+        }),
+      });
+      if (k < 1) id = requestAnimationFrame(pas);
+    };
+    id = requestAnimationFrame(pas);
+    return () => cancelAnimationFrame(id);
   }, [props.estat, props.zonaSel, props.vista, props.referencia]);
 
   useEffect(() => {
