@@ -1,5 +1,7 @@
 # Convivència en joc · HackEPS 2026
 
+🏆 **Guanyador del premi [MLH] Best Use of Mastra** a la HackEPS 2026, per la mediadora IA: un agent de Mastra que negocia propostes fent servir només el nostre motor.
+
 🎮 **Prova-la:** https://convivencia-en-joc.onrender.com *(si fa estona que ningú no hi entra, triga uns 30 s a despertar-se)*
 
 🎤 **Presentació:** https://convivencia-en-joc.onrender.com/presentacio.html
